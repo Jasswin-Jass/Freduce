@@ -158,6 +158,25 @@ async def test_meal_lifecycle_responses_barcode_waste_and_ml(test_client: AsyncC
     )
     assert dup.json()["exists"] is True
 
+    # Update meal while open (regression test for MissingGreenlet on nested food_item)
+    curd = next(f for f in food_items if f["name"] == "Curd")
+    upd_res = await test_client.put(
+        f"/api/meals/{meal_id}",
+        headers=admin_h,
+        json={
+            "menu_name": "Rice + Sambar + Curd Special",
+            "response_deadline": deadline,
+            "current_items": [
+                {"id": meal["meal_items"][0]["id"], "food_item_id": rice["id"], "portion_grams": 250},
+                {"id": meal["meal_items"][1]["id"], "food_item_id": sambar["id"], "portion_grams": 150},
+                {"food_item_id": curd["id"], "portion_grams": 100},
+            ],
+        },
+    )
+    assert upd_res.status_code == 200, upd_res.text
+    assert len(upd_res.json()["meal_items"]) == 3
+    assert any(mi["food_items"]["name"] == "Curd" for mi in upd_res.json()["meal_items"])
+
     # Student submits preference
     mi_rice = meal["meal_items"][0]["id"]
     mi_sambar = meal["meal_items"][1]["id"]
@@ -185,7 +204,7 @@ async def test_meal_lifecycle_responses_barcode_waste_and_ml(test_client: AsyncC
     fc_body = fc.json()
     assert fc_body["prediction_mode"] == "ml"
     assert fc_body["expected_attendance"] > 0
-    assert len(fc_body["dishes"]) == 2
+    assert len(fc_body["dishes"]) == 3
 
     # Barcode verification: declared YES student
     scan1 = await test_client.post(

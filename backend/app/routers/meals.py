@@ -2,6 +2,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.deps import get_current_user, require_admin
 from app.core.timezone import ensure_utc, today_ist
@@ -18,6 +19,15 @@ from app.schemas.meal import (
 )
 
 router = APIRouter(prefix="/meals", tags=["Meals & Menu Management"])
+
+
+async def _load_meal_with_items(db: AsyncSession, meal_id: int) -> Meal | None:
+    res = await db.execute(
+        select(Meal)
+        .options(selectinload(Meal.meal_items).selectinload(MealItem.food_item))
+        .where(Meal.id == meal_id)
+    )
+    return res.scalar_one_or_none()
 
 
 def serialize_meal(meal: Meal) -> MealOut:
@@ -200,8 +210,8 @@ async def create_meal(
         )
 
     await db.commit()
-    await db.refresh(meal)
-    return serialize_meal(meal)
+    loaded = await _load_meal_with_items(db, meal.id)
+    return serialize_meal(loaded or meal)
 
 
 @router.put("/{meal_id}", response_model=MealOut)
@@ -266,5 +276,6 @@ async def update_meal(
             )
 
     await db.commit()
-    await db.refresh(meal)
-    return serialize_meal(meal)
+    db.expire_all()
+    loaded = await _load_meal_with_items(db, meal_id)
+    return serialize_meal(loaded or meal)

@@ -2,6 +2,7 @@ from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core.deps import require_admin
 from app.core.timezone import today_ist
@@ -28,6 +29,20 @@ from app.schemas.waste import (
 )
 
 router = APIRouter(prefix="/waste", tags=["Waste Logging & Sustainability Analytics"])
+
+
+async def _load_waste_log_full(db: AsyncSession, waste_log_id: int) -> WasteLog | None:
+    res = await db.execute(
+        select(WasteLog)
+        .options(
+            selectinload(WasteLog.items).selectinload(WasteLogItem.food_item),
+            selectinload(WasteLog.meal)
+            .selectinload(Meal.meal_items)
+            .selectinload(MealItem.food_item),
+        )
+        .where(WasteLog.id == waste_log_id)
+    )
+    return res.scalar_one_or_none()
 
 
 def _serialize_waste_log(log: WasteLog) -> WasteLogOut:
@@ -206,8 +221,8 @@ async def create_waste_log(
         log.wasted_kg = w_kg
 
     await db.commit()
-    await db.refresh(log)
-    return _serialize_waste_log(log)
+    loaded = await _load_waste_log_full(db, log.id)
+    return _serialize_waste_log(loaded or log)
 
 
 @router.put("/{waste_log_id}", response_model=WasteLogOut)
@@ -245,8 +260,9 @@ async def update_waste_log(
         log.wasted_kg = w_kg
 
     await db.commit()
-    await db.refresh(log)
-    return _serialize_waste_log(log)
+    db.expire_all()
+    loaded = await _load_waste_log_full(db, waste_log_id)
+    return _serialize_waste_log(loaded or log)
 
 
 @router.get("/statistics", response_model=list[WasteStatisticOut])
