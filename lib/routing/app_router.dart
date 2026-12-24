@@ -12,6 +12,7 @@ import '../screens/admin/ml_insights_screen.dart';
 import '../screens/admin/waste_entry_screen.dart';
 import '../screens/admin/waste_stats_screen.dart';
 import '../screens/auth/login_screen.dart';
+import '../screens/auth/register_hostel_screen.dart';
 import '../screens/auth/register_screen.dart';
 import '../screens/student/meal_response_screen.dart';
 import '../screens/student/student_history_screen.dart';
@@ -31,7 +32,9 @@ class RouterNotifier extends ChangeNotifier {
     final authAsync = _ref.read(authNotifierProvider);
     final session = authAsync.asData?.value;
     final location = state.matchedLocation;
-    final isPublicRoute = location == '/login' || location == '/register';
+    final isPublicRoute = location == '/login' ||
+        location == '/register' ||
+        location == '/register-hostel';
 
     // Wait during cold session restoration
     if (session != null && !session.initialized) {
@@ -77,6 +80,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/register-hostel',
+        builder: (context, state) => const RegisterHostelScreen(),
       ),
       GoRoute(
         path: '/student',

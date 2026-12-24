@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/course.dart';
+import '../models/hostel.dart';
 import '../models/profile.dart';
 import '../models/student_history.dart';
 import '../models/study_year.dart';
@@ -15,6 +16,10 @@ final currentProfileProvider = FutureProvider<Profile?>((ref) async {
   } catch (_) {
     return user;
   }
+});
+
+final hostelsListProvider = FutureProvider<List<Hostel>>((ref) async {
+  return ref.watch(profileServiceProvider).getHostels();
 });
 
 final coursesListProvider = FutureProvider<List<Course>>((ref) async {

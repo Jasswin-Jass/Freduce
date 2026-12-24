@@ -127,8 +127,18 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                       ),
                       child: Row(
                         children: [
-                          Text(meal.displayIcon,
-                              style: const TextStyle(fontSize: 28)),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              meal.iconData,
+                              color: Colors.white,
+                              size: 26,
+                            ),
+                          ),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -139,14 +149,14 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                                   style: const TextStyle(
                                     color: AppTheme.amberGold,
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 12,
+                                    fontSize: 13.5,
                                   ),
                                 ),
                                 Text(
                                   meal.menuName,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 16,
+                                    fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -197,7 +207,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                           child: const Text(
                             'Align the college ID card barcode inside the frame',
                             textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 12),
+                            style: TextStyle(color: Colors.white, fontSize: 13.5),
                           ),
                         ),
                       ),
@@ -221,9 +231,9 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Works instantly with USB/Bluetooth handheld barcode scanners (auto-submits on Enter) or manual roll number input (e.g. 25BCM539).',
+                        'Works with USB/Bluetooth barcode scanners (auto-submits on Enter) or by typing a roll number like 25BCM539.',
                         style: TextStyle(
-                            fontSize: 12, color: AppTheme.inkSecondary),
+                            fontSize: 13.5, color: AppTheme.inkSecondary),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -368,7 +378,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
               'Pre-booked dishes: ${res.declaredItems.join(", ")}',
               style: TextStyle(
                 color: fg,
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -383,11 +393,11 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'LIVE ATTENDANCE & PREFERENCE ACCURACY',
+          'LIVE ATTENDANCE & ACCURACY',
           style: TextStyle(
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: FontWeight.w800,
-            letterSpacing: 0.8,
+            letterSpacing: 0.7,
             color: AppTheme.inkSecondary,
           ),
         ),
@@ -468,12 +478,12 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                   ),
                   subtitle: Text(
                     entry.scanStatus.replaceAll('_', ' ').toUpperCase(),
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: 12.5),
                   ),
                   trailing: Text(
                     entry.scanSource,
                     style: const TextStyle(
-                        fontSize: 11, color: AppTheme.inkSecondary),
+                        fontSize: 12.5, color: AppTheme.inkSecondary),
                   ),
                 ),
               )),
@@ -484,7 +494,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
   Widget _metricTile(String label, String value, Color accent) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),
@@ -495,17 +505,19 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
             Text(
               value,
               style: TextStyle(
-                fontSize: 20,
+                fontSize: 21,
                 fontWeight: FontWeight.w900,
                 color: accent,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               label,
               textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 10,
+                fontSize: 12,
                 fontWeight: FontWeight.w600,
                 color: AppTheme.inkSecondary,
               ),

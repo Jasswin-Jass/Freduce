@@ -161,7 +161,7 @@ class WasteStatsScreen extends ConsumerWidget {
                         child: Text(
                           '$totalMealsLogged meals logged',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: Colors.grey.shade700,
                           ),
@@ -191,12 +191,15 @@ class WasteStatsScreen extends ConsumerWidget {
                                       color: Color(0xFF15803D),
                                     ),
                                     SizedBox(width: 4),
-                                    Text(
-                                      "Today's Waste",
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF475569),
+                                    Flexible(
+                                      child: Text(
+                                        "Today's Waste",
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF475569),
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],
@@ -207,7 +210,7 @@ class WasteStatsScreen extends ConsumerWidget {
                                       ? '${todayStat.wastedPortions.toInt()} portions'
                                       : 'No data',
                                   style: TextStyle(
-                                    fontSize: todayStat != null ? 18 : 15,
+                                    fontSize: todayStat != null ? 19 : 16,
                                     fontWeight: FontWeight.bold,
                                     color: todayStat != null
                                         ? const Color(0xFF0F172A)
@@ -219,7 +222,7 @@ class WasteStatsScreen extends ConsumerWidget {
                                   Text(
                                     '${todayStat.wastePercentage.toStringAsFixed(1)}% waste',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 13,
                                       fontWeight: FontWeight.w500,
                                       color: Colors.amber.shade900,
                                     ),
@@ -249,12 +252,15 @@ class WasteStatsScreen extends ConsumerWidget {
                                       color: Color(0xFF2563EB),
                                     ),
                                     SizedBox(width: 4),
-                                    Text(
-                                      '7-Day Total',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF475569),
+                                    Flexible(
+                                      child: Text(
+                                        '7-Day Total',
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF475569),
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
                                       ),
                                     ),
                                   ],
@@ -263,7 +269,7 @@ class WasteStatsScreen extends ConsumerWidget {
                                 Text(
                                   '${totalWasted.toInt()} portions',
                                   style: const TextStyle(
-                                    fontSize: 18,
+                                    fontSize: 19,
                                     fontWeight: FontWeight.bold,
                                     color: Color(0xFF0F172A),
                                   ),
@@ -272,7 +278,7 @@ class WasteStatsScreen extends ConsumerWidget {
                                 Text(
                                   '${weightedWastePercent.toStringAsFixed(1)}% overall',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w500,
                                     color: Colors.blue.shade800,
                                   ),
@@ -312,13 +318,13 @@ class WasteStatsScreen extends ConsumerWidget {
                           Text(
                             'Only days with recorded meals are included.',
                             style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey.shade600,
+                              fontSize: 13.5,
+                              color: Colors.grey.shade700,
                             ),
                           ),
                           const SizedBox(height: 24),
                           SizedBox(
-                            height: 200,
+                            height: 220,
                             child: _buildBarChart(stats),
                           ),
                           const SizedBox(height: 12),
@@ -419,9 +425,9 @@ class WasteStatsScreen extends ConsumerWidget {
                 'SDG 12 • 30-DAY SUSTAINABILITY IMPACT',
                 style: TextStyle(
                   color: AppTheme.inkPrimary,
-                  fontSize: 11,
+                  fontSize: 12.5,
                   fontWeight: FontWeight.w900,
-                  letterSpacing: 0.8,
+                  letterSpacing: 0.7,
                 ),
               ),
               const SizedBox(height: 8),
@@ -429,7 +435,7 @@ class WasteStatsScreen extends ConsumerWidget {
                 '${impact.totalWastedKg.toStringAsFixed(1)} kg wasted (${impact.overallWastePct.toStringAsFixed(1)}% of ${impact.totalPreparedKg.toStringAsFixed(1)} kg)',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: 19,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -442,17 +448,17 @@ class WasteStatsScreen extends ConsumerWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                     ),
                   ),
                   Expanded(
                     child: Text(
-                      '${(impact.estimatedWaterWastedLiters / 1000).toStringAsFixed(1)} kL\nWater embedded',
+                      '${(impact.estimatedWaterWastedLiters / 1000).toStringAsFixed(1)} kL\nWater used',
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                     ),
                   ),
@@ -462,7 +468,7 @@ class WasteStatsScreen extends ConsumerWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                     ),
                   ),
@@ -471,10 +477,10 @@ class WasteStatsScreen extends ConsumerWidget {
               if (impact.avgAttendanceMae != null || impact.avgDishMae != null) ...[
                 const Divider(color: Colors.white38, height: 18),
                 Text(
-                  'Live Prediction Error — Attendance MAE: ${impact.avgAttendanceMae ?? "N/A"} | Dish MAE: ${impact.avgDishMae ?? "N/A"}',
+                  'Avg forecast miss — Attendance: ${impact.avgAttendanceMae ?? "N/A"} students | Dishes: ${impact.avgDishMae ?? "N/A"} portions',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -493,7 +499,7 @@ class WasteStatsScreen extends ConsumerWidget {
                   const Text(
                     'Waste by Dish (Top Leftovers)',
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: AppTheme.inkPrimary,
                     ),
@@ -509,7 +515,7 @@ class WasteStatsScreen extends ConsumerWidget {
                                 child: Text(
                                   d.foodName,
                                   style: const TextStyle(
-                                      fontWeight: FontWeight.w700, fontSize: 13),
+                                      fontWeight: FontWeight.w700, fontSize: 14),
                                 ),
                               ),
                               Expanded(
@@ -517,12 +523,12 @@ class WasteStatsScreen extends ConsumerWidget {
                                 child: Text(
                                   '${d.wastedKg.toStringAsFixed(1)} kg / ${d.preparedKg.toStringAsFixed(1)} kg',
                                   style: const TextStyle(
-                                      fontSize: 12, color: AppTheme.inkSecondary),
+                                      fontSize: 13, color: AppTheme.inkSecondary),
                                 ),
                               ),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
+                                    horizontal: 9, vertical: 4),
                                 decoration: BoxDecoration(
                                   color: d.wastePercentage >= 15
                                       ? AppTheme.terracottaSoft
@@ -532,7 +538,7 @@ class WasteStatsScreen extends ConsumerWidget {
                                 child: Text(
                                   '${d.wastePercentage.toStringAsFixed(1)}%',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w800,
                                     color: d.wastePercentage >= 15
                                         ? AppTheme.terracotta
@@ -629,14 +635,14 @@ class WasteStatsScreen extends ConsumerWidget {
                 const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.bold,
-                  fontSize: 12,
+                  fontSize: 13.5,
                 ),
                 children: [
                   TextSpan(
                     text: 'Wasted: ${stat.wastedPortions.toInt()} portions\n',
                     style: const TextStyle(
                       color: Color(0xFFFCA5A5),
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.normal,
                     ),
                   ),
@@ -644,7 +650,7 @@ class WasteStatsScreen extends ConsumerWidget {
                     text: '(${stat.wastePercentage.toStringAsFixed(1)}% waste)',
                     style: const TextStyle(
                       color: Colors.white70,
-                      fontSize: 11,
+                      fontSize: 12.5,
                     ),
                   ),
                 ],
@@ -663,6 +669,7 @@ class WasteStatsScreen extends ConsumerWidget {
           bottomTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
+              reservedSize: 40,
               getTitlesWidget: (double value, TitleMeta meta) {
                 final index = value.toInt();
                 if (index < 0 || index >= stats.length) {
@@ -678,7 +685,7 @@ class WasteStatsScreen extends ConsumerWidget {
                     '$dayOfWeek\n$dateText',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 10,
+                      fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF64748B),
                     ),
@@ -690,7 +697,7 @@ class WasteStatsScreen extends ConsumerWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 32,
+              reservedSize: 38,
               getTitlesWidget: (double value, TitleMeta meta) {
                 if (value % (maxY > 20 ? 10 : 5) != 0 && value != 0) {
                   return const SizedBox.shrink();
@@ -698,8 +705,8 @@ class WasteStatsScreen extends ConsumerWidget {
                 return Text(
                   value.toInt().toString(),
                   style: const TextStyle(
-                    fontSize: 11,
-                    color: Color(0xFF94A3B8),
+                    fontSize: 12.5,
+                    color: Color(0xFF64748B),
                   ),
                 );
               },

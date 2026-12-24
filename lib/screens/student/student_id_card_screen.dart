@@ -67,7 +67,7 @@ class StudentIdCardScreen extends ConsumerWidget {
                                   'ID BACKUP',
                                   style: TextStyle(
                                     color: AppTheme.inkPrimary,
-                                    fontSize: 11,
+                                    fontSize: 12,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: 0.5,
                                   ),
@@ -88,8 +88,8 @@ class StudentIdCardScreen extends ConsumerWidget {
                           Text(
                             [course, year].where((e) => e.isNotEmpty).join(' • '),
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontSize: 14,
+                              color: Colors.white.withValues(alpha: 0.88),
+                              fontSize: 15,
                             ),
                           ),
                           const SizedBox(height: 22),
@@ -139,8 +139,8 @@ class StudentIdCardScreen extends ConsumerWidget {
                               'Normally just scan your physical college ID card barcode at the mess counter. Use this screen as a backup if you forgot your card.',
                               style: TextStyle(
                                 color: AppTheme.inkPrimary,
-                                fontSize: 13,
-                                height: 1.35,
+                                fontSize: 14,
+                                height: 1.4,
                               ),
                             ),
                           ),

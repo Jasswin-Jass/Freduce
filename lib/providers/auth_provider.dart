@@ -36,12 +36,14 @@ class AuthNotifier extends Notifier<AsyncValue<AuthSessionState>> {
   Future<Profile> signIn({
     required String email,
     required String password,
+    String? expectedRole,
   }) async {
     state = const AsyncValue.loading();
     try {
       final profile = await ref.read(authServiceProvider).signIn(
             email: email,
             password: password,
+            expectedRole: expectedRole,
           );
       state = AsyncValue.data(AuthSessionState(initialized: true, user: profile));
       return profile;
@@ -58,6 +60,7 @@ class AuthNotifier extends Notifier<AsyncValue<AuthSessionState>> {
     required String rollNumber,
     required int courseId,
     required int studyYearId,
+    int? hostelId,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -68,6 +71,37 @@ class AuthNotifier extends Notifier<AsyncValue<AuthSessionState>> {
             rollNumber: rollNumber,
             courseId: courseId,
             studyYearId: studyYearId,
+            hostelId: hostelId,
+          );
+      state = AsyncValue.data(AuthSessionState(initialized: true, user: profile));
+      return profile;
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      rethrow;
+    }
+  }
+
+  Future<Profile> registerHostel({
+    required String collegeName,
+    required String hostelName,
+    required String hostelCode,
+    required int totalEnrolledStudents,
+    required double defaultSafetyMarginPct,
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    state = const AsyncValue.loading();
+    try {
+      final profile = await ref.read(authServiceProvider).registerHostel(
+            collegeName: collegeName,
+            hostelName: hostelName,
+            hostelCode: hostelCode,
+            totalEnrolledStudents: totalEnrolledStudents,
+            defaultSafetyMarginPct: defaultSafetyMarginPct,
+            fullName: fullName,
+            email: email,
+            password: password,
           );
       state = AsyncValue.data(AuthSessionState(initialized: true, user: profile));
       return profile;

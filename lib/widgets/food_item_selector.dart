@@ -74,7 +74,7 @@ class _FoodItemSelectorSheetState extends ConsumerState<FoodItemSelectorSheet> {
                   const Text(
                     'Select Food Item',
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF0F172A),
                     ),
@@ -144,14 +144,14 @@ class _FoodItemSelectorSheetState extends ConsumerState<FoodItemSelectorSheet> {
                           subtitle: Text(
                             'Default portion: ${food.defaultPortionGrams > 0 ? "${food.defaultPortionGrams}g" : "Not set"}',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 13.5,
                               color: Colors.grey.shade600,
                             ),
                           ),
                           trailing: isAlreadyAdded
                               ? Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
+                                      horizontal: 9, vertical: 4),
                                   decoration: BoxDecoration(
                                     color: Colors.grey.shade200,
                                     borderRadius: BorderRadius.circular(6),
@@ -159,9 +159,9 @@ class _FoodItemSelectorSheetState extends ConsumerState<FoodItemSelectorSheet> {
                                   child: const Text(
                                     'Added',
                                     style: TextStyle(
-                                      fontSize: 12,
+                                      fontSize: 13,
                                       color: Colors.grey,
-                                      fontWeight: FontWeight.w500,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 )

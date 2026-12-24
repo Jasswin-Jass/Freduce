@@ -46,8 +46,10 @@ async def integrity_exception_handler(request: Request, exc: IntegrityError):
         detail = "A profile with this roll number or barcode already exists."
     elif "email" in msg:
         detail = "An account with this email already exists."
-    elif "uq_meals_date_type" in msg:
-        detail = "A meal of this type already exists on this date."
+    elif "hostel_code" in msg or "uq_hostels_code" in msg:
+        detail = "A hostel with this hostel code already exists."
+    elif "uq_meals_hostel_date_type" in msg or "uq_meals_date_type" in msg:
+        detail = "A meal of this type already exists on this date for your hostel."
     elif "uq_attendance_meal_user" in msg:
         detail = "Attendance for this student has already been recorded for this meal."
     elif "waste_logs" in msg:

@@ -44,7 +44,7 @@ class FoodSelectionCard extends StatelessWidget {
                   child: Text(
                     foodName,
                     style: TextStyle(
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: FontWeight.w600,
                       color: enabled
                           ? const Color(0xFF0F172A)
@@ -56,8 +56,8 @@ class FoodSelectionCard extends StatelessWidget {
                   Text(
                     '${portionGrams}g',
                     style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade600,
+                      fontSize: 14,
+                      color: Colors.grey.shade700,
                     ),
                   ),
               ],

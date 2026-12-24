@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../models/actionable_meal_group.dart';
 import '../../models/meal.dart';
@@ -86,27 +87,51 @@ class StudentHomeScreen extends ConsumerWidget {
                       profile?.course?.name ?? profile?.course?.code ?? 'Course';
                   final yearLabel =
                       profile?.studyYear?.label ?? 'Year';
+                  final hostelName = profile?.hostelName?.trim() ?? '';
+                  final collegeName = profile?.collegeName?.trim() ?? '';
+                  final hostelLine = [hostelName, collegeName]
+                      .where((s) => s.isNotEmpty)
+                      .join(' • ');
 
                   return Card(
-                    color: const Color(0xFF1F4A33),
+                    color: AppTheme.forestGreen,
                     child: Padding(
                       padding: const EdgeInsets.all(20.0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Welcome, $name 👋',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                            ),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Welcome, $name',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           Text(
                             rollNo,
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
+                              color: Colors.white.withValues(alpha: 0.95),
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                               letterSpacing: 0.5,
@@ -116,11 +141,45 @@ class StudentHomeScreen extends ConsumerWidget {
                           Text(
                             '$courseName • $yearLabel',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.8),
-                              fontSize: 14,
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 14.5,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          if (hostelLine.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.apartment_rounded,
+                                    color: AppTheme.amberGold,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      hostelLine,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
                           Row(
                             children: [
                               Expanded(
@@ -128,7 +187,7 @@ class StudentHomeScreen extends ConsumerWidget {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     side: const BorderSide(color: Colors.white54),
-                                    minimumSize: const Size(0, 40),
+                                    minimumSize: const Size(0, 44),
                                   ),
                                   onPressed: () => context.push('/student/id-card'),
                                   icon: const Icon(Icons.qr_code_2_rounded, size: 18),
@@ -141,7 +200,7 @@ class StudentHomeScreen extends ConsumerWidget {
                                   style: OutlinedButton.styleFrom(
                                     foregroundColor: Colors.white,
                                     side: const BorderSide(color: Colors.white54),
-                                    minimumSize: const Size(0, 40),
+                                    minimumSize: const Size(0, 44),
                                   ),
                                   onPressed: () => context.push('/student/history'),
                                   icon: const Icon(Icons.history_rounded, size: 18),
@@ -232,13 +291,13 @@ class StudentHomeScreen extends ConsumerWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   targetGroup.isActionable
-                                      ? 'Active Planning Day'
-                                      : 'Responses Closed',
+                                      ? 'Open for your meal choices'
+                                      : 'Responses closed',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: 14,
                                     fontWeight: FontWeight.w500,
                                     color: targetGroup.isActionable
-                                        ? const Color(0xFF15803D)
+                                        ? AppTheme.forestGreen
                                         : Colors.grey.shade600,
                                   ),
                                 ),
@@ -247,15 +306,15 @@ class StudentHomeScreen extends ConsumerWidget {
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
+                                horizontal: 11, vertical: 6),
                             decoration: BoxDecoration(
                               color: targetGroup.isActionable
-                                  ? Colors.green.shade50
+                                  ? AppTheme.softSage
                                   : Colors.grey.shade100,
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
                                 color: targetGroup.isActionable
-                                    ? Colors.green.shade200
+                                    ? AppTheme.sageGreen.withValues(alpha: 0.4)
                                     : Colors.grey.shade300,
                               ),
                             ),
@@ -266,20 +325,20 @@ class StudentHomeScreen extends ConsumerWidget {
                                   targetGroup.isActionable
                                       ? Icons.edit_calendar_rounded
                                       : Icons.lock_clock_outlined,
-                                  size: 14,
+                                  size: 16,
                                   color: targetGroup.isActionable
-                                      ? const Color(0xFF15803D)
-                                      : Colors.grey.shade600,
+                                      ? AppTheme.forestGreen
+                                      : Colors.grey.shade700,
                                 ),
-                                const SizedBox(width: 4),
+                                const SizedBox(width: 5),
                                 Text(
                                   targetGroup.isActionable ? 'Open' : 'Closed',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.bold,
                                     color: targetGroup.isActionable
-                                        ? const Color(0xFF15803D)
-                                        : Colors.grey.shade600,
+                                        ? AppTheme.forestGreen
+                                        : Colors.grey.shade700,
                                   ),
                                 ),
                               ],
@@ -293,25 +352,25 @@ class StudentHomeScreen extends ConsumerWidget {
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                              horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFEF3C7),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFDE68A)),
+                            color: AppTheme.amberSoft,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppTheme.amberGold.withValues(alpha: 0.5)),
                           ),
                           child: Row(
                             children: [
                               const Icon(
                                 Icons.timer_outlined,
-                                size: 16,
+                                size: 18,
                                 color: Color(0xFF92400E),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'Response deadline: ${targetGroup.formatEarliestDeadline()}',
+                                  'Respond by: ${targetGroup.formatEarliestDeadline()}',
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w600,
                                     color: Color(0xFF92400E),
                                   ),
@@ -341,17 +400,17 @@ class StudentHomeScreen extends ConsumerWidget {
                         const Text(
                           'Later Upcoming Menus',
                           style: TextStyle(
-                            fontSize: 18,
+                            fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
+                            color: AppTheme.inkPrimary,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          'View upcoming meal options. Advance selections will open after earlier deadlines pass.',
+                        const Text(
+                          'Preview upcoming meals. You can pick your dishes once earlier deadlines close.',
                           style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey.shade600,
+                            fontSize: 14,
+                            color: AppTheme.inkSecondary,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -396,24 +455,24 @@ class _StudentMealItemCard extends ConsumerWidget {
         Widget? badge;
         if (hasResponded) {
           badge = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.green.shade50,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.green.shade300),
+              color: AppTheme.softSage,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppTheme.sageGreen.withValues(alpha: 0.5)),
             ),
-            child: Row(
+            child: const Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.check_circle_rounded,
-                    size: 13, color: Colors.green.shade700),
-                const SizedBox(width: 4),
+                    size: 14, color: AppTheme.forestGreen),
+                SizedBox(width: 4),
                 Text(
-                  'Responded',
+                  'Saved',
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.bold,
-                    color: Colors.green.shade800,
+                    color: AppTheme.forestGreen,
                   ),
                 ),
               ],
@@ -421,16 +480,16 @@ class _StudentMealItemCard extends ConsumerWidget {
           );
         } else if (isClosed) {
           badge = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(color: Colors.grey.shade300),
             ),
             child: Text(
               'Closed',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
                 color: Colors.grey.shade700,
               ),
@@ -438,18 +497,18 @@ class _StudentMealItemCard extends ConsumerWidget {
           );
         } else {
           badge = Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.orange.shade50,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.orange.shade300),
+              color: AppTheme.amberSoft,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: AppTheme.amberGold.withValues(alpha: 0.6)),
             ),
-            child: Text(
+            child: const Text(
               'Pending',
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12.5,
                 fontWeight: FontWeight.bold,
-                color: Colors.orange.shade800,
+                color: Color(0xFF92400E),
               ),
             ),
           );
@@ -500,12 +559,12 @@ class _UpcomingDateExpansionCard extends StatelessWidget {
           group.formatDisplayDate(),
           style: const TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 15,
+            fontSize: 16,
           ),
         ),
         subtitle: Text(
           '${group.meals.length} meals scheduled',
-          style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
+          style: TextStyle(fontSize: 14, color: Colors.grey.shade600),
         ),
         children: group.meals.map((meal) {
           return Padding(

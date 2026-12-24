@@ -342,3 +342,290 @@ async def test_meal_lifecycle_responses_barcode_waste_and_ml(test_client: AsyncC
     )
     assert sim.status_code == 200
     assert len(sim.json()["dishes"]) >= 3
+
+
+@pytest.mark.asyncio
+async def test_multi_hostel_registration_dual_role_login_and_isolation(test_client: AsyncClient):
+    # 1. Public GET /api/hostels returns seeded Block A and Block B
+    hostels_res = await test_client.get("/api/hostels")
+    assert hostels_res.status_code == 200, hostels_res.text
+    hostels = hostels_res.json()
+    assert len(hostels) >= 2
+    expected_keys = {
+        "id",
+        "college_name",
+        "hostel_name",
+        "hostel_code",
+        "total_enrolled_students",
+        "default_safety_margin_pct",
+        "timezone",
+    }
+    assert expected_keys.issubset(hostels[0].keys())
+    codes = {h["hostel_code"] for h in hostels}
+    assert {"BLK-A", "BLK-B"}.issubset(codes)
+    hostel_a = next(h for h in hostels if h["hostel_code"] == "BLK-A")
+    hostel_b = next(h for h in hostels if h["hostel_code"] == "BLK-B")
+
+    # 2. Dual-role login expected_role mismatch -> HTTP 403 with clear message
+    mismatch_admin = await test_client.post(
+        "/api/auth/login",
+        json={
+            "email": "admin@freduce.edu",
+            "password": "Admin@123",
+            "expected_role": "student",
+        },
+    )
+    assert mismatch_admin.status_code == 403
+    assert "Hostel / Admin" in mismatch_admin.json()["detail"]
+
+    mismatch_student = await test_client.post(
+        "/api/auth/login",
+        json={
+            "email": "25bcm539@freduce.edu",
+            "password": "Student@123",
+            "expected_role": "staff_admin",
+        },
+    )
+    assert mismatch_student.status_code == 403
+    assert "Student" in mismatch_student.json()["detail"]
+
+    # Matching expected_role succeeds
+    admin_a_login = await test_client.post(
+        "/api/auth/login",
+        json={
+            "email": "admin@freduce.edu",
+            "password": "Admin@123",
+            "expected_role": "staff_admin",
+        },
+    )
+    assert admin_a_login.status_code == 200
+    assert admin_a_login.json()["user"]["hostel_code"] == "BLK-A"
+    admin_a_h = {"Authorization": f"Bearer {admin_a_login.json()['access_token']}"}
+
+    admin_b_login = await test_client.post(
+        "/api/auth/login",
+        json={
+            "email": "admin.b@freduce.edu",
+            "password": "Admin@123",
+            "expected_role": "staff_admin",
+        },
+    )
+    assert admin_b_login.status_code == 200
+    assert admin_b_login.json()["user"]["hostel_code"] == "BLK-B"
+    admin_b_h = {"Authorization": f"Bearer {admin_b_login.json()['access_token']}"}
+
+    # 3. Public POST /api/auth/register-hostel atomically creates new hostel + staff_admin
+    bad_code_res = await test_client.post(
+        "/api/auth/register-hostel",
+        json={
+            "college_name": "FReduce Engineering College",
+            "hostel_name": "Bad Code Hostel",
+            "hostel_code": "INVALID CODE!",
+            "total_enrolled_students": 300,
+            "default_safety_margin_pct": 0.06,
+            "full_name": "Warden X",
+            "email": "badcode@freduce.edu",
+            "password": "Password123",
+        },
+    )
+    assert bad_code_res.status_code == 400
+
+    reg_hostel_res = await test_client.post(
+        "/api/auth/register-hostel",
+        json={
+            "college_name": "PSG College of Technology",
+            "hostel_name": "Block C - PG Hostel",
+            "hostel_code": "blk-c",
+            "total_enrolled_students": 320,
+            "default_safety_margin_pct": 0.07,
+            "full_name": "Warden C",
+            "email": "admin.c@freduce.edu",
+            "password": "Password123",
+        },
+    )
+    assert reg_hostel_res.status_code == 201, reg_hostel_res.text
+    hc_body = reg_hostel_res.json()
+    hc_user = hc_body["user"]
+    assert hc_user["role"] == "staff_admin"
+    assert hc_user["hostel_code"] == "BLK-C"
+    assert hc_user["hostel_name"] == "Block C - PG Hostel"
+    assert hc_user["college_name"] == "PSG College of Technology"
+    assert hc_user["hostel_id"] is not None
+    hostel_c_id = hc_user["hostel_id"]
+    admin_c_h = {"Authorization": f"Bearer {hc_body['access_token']}"}
+
+    # Duplicate hostel_code rejected with 409
+    dup_code_res = await test_client.post(
+        "/api/auth/register-hostel",
+        json={
+            "college_name": "PSG College of Technology",
+            "hostel_name": "Duplicate Block C",
+            "hostel_code": "BLK-C",
+            "total_enrolled_students": 200,
+            "default_safety_margin_pct": 0.05,
+            "full_name": "Warden Dup",
+            "email": "dup.c@freduce.edu",
+            "password": "Password123",
+        },
+    )
+    assert dup_code_res.status_code == 409
+
+    # 4. Student registering under invalid hostel_id -> 400; under new hostel C -> 201
+    courses = (await test_client.get("/api/courses")).json()
+    ece = next(c for c in courses if c["code"] == "ECE")
+    years = (await test_client.get("/api/study-years")).json()
+
+    bad_hostel_student = await test_client.post(
+        "/api/auth/register",
+        json={
+            "email": "invalidhostel@freduce.edu",
+            "password": "Password123",
+            "full_name": "Invalid Hostel Student",
+            "roll_number": "25ECE901",
+            "course_id": ece["id"],
+            "study_year_id": years[0]["id"],
+            "hostel_id": 999999,
+        },
+    )
+    assert bad_hostel_student.status_code == 400
+
+    st_c_res = await test_client.post(
+        "/api/auth/register",
+        json={
+            "email": "student.c@freduce.edu",
+            "password": "Password123",
+            "full_name": "Block C Student",
+            "roll_number": "25ECE902",
+            "course_id": ece["id"],
+            "study_year_id": years[0]["id"],
+            "hostel_id": hostel_c_id,
+        },
+    )
+    assert st_c_res.status_code == 201, st_c_res.text
+    st_c_body = st_c_res.json()
+    assert st_c_body["user"]["hostel_id"] == hostel_c_id
+    assert st_c_body["user"]["hostel_code"] == "BLK-C"
+    assert st_c_body["user"]["college_name"] == "PSG College of Technology"
+    st_c_h = {"Authorization": f"Bearer {st_c_body['access_token']}"}
+
+    # Verify /api/settings/hostel isolation
+    set_a = (await test_client.get("/api/settings/hostel", headers=admin_a_h)).json()
+    set_b = (await test_client.get("/api/settings/hostel", headers=admin_b_h)).json()
+    set_c = (await test_client.get("/api/settings/hostel", headers=admin_c_h)).json()
+    assert set_a["id"] == hostel_a["id"] and set_a["total_enrolled_students"] == 800
+    assert set_b["id"] == hostel_b["id"] and set_b["total_enrolled_students"] == 450
+    assert set_c["id"] == hostel_c_id and set_c["total_enrolled_students"] == 320
+
+    upd_c = await test_client.put(
+        "/api/settings/hostel",
+        headers=admin_c_h,
+        json={"total_enrolled_students": 350, "default_safety_margin_pct": 0.08},
+    )
+    assert upd_c.status_code == 200
+    assert upd_c.json()["total_enrolled_students"] == 350
+    assert (await test_client.get("/api/settings/hostel", headers=admin_a_h)).json()["total_enrolled_students"] == 800
+
+    # 5. Meals unique per (hostel_id, meal_date, meal_type) & complete isolation
+    food_items = (await test_client.get("/api/food-items", headers=admin_a_h)).json()
+    idli = next(f for f in food_items if f["name"] == "Idli")
+    sambar = next(f for f in food_items if f["name"] == "Sambar")
+    iso_date = (today_ist() + timedelta(days=25)).isoformat()
+    iso_deadline = (now_utc() + timedelta(days=10)).isoformat()
+
+    meal_a_res = await test_client.post(
+        "/api/meals",
+        headers=admin_a_h,
+        json={
+            "meal_date": iso_date,
+            "meal_type": "breakfast",
+            "menu_name": "Block A Idli Breakfast",
+            "response_deadline": iso_deadline,
+            "items": [{"food_item_id": idli["id"], "portion_grams": 180}],
+        },
+    )
+    assert meal_a_res.status_code == 201, meal_a_res.text
+    meal_a = meal_a_res.json()
+
+    # Same date + meal_type in Hostel C MUST succeed (no cross-hostel conflict!)
+    meal_c_res = await test_client.post(
+        "/api/meals",
+        headers=admin_c_h,
+        json={
+            "meal_date": iso_date,
+            "meal_type": "breakfast",
+            "menu_name": "Block C Idli + Sambar",
+            "response_deadline": iso_deadline,
+            "items": [
+                {"food_item_id": idli["id"], "portion_grams": 180},
+                {"food_item_id": sambar["id"], "portion_grams": 150},
+            ],
+        },
+    )
+    assert meal_c_res.status_code == 201, meal_c_res.text
+    meal_c = meal_c_res.json()
+    assert meal_a["id"] != meal_c["id"]
+
+    # Hostel A cannot see Hostel C's meal via detail, edit-data, demand, attendance, predictions, waste
+    assert (await test_client.get(f"/api/meals/{meal_c['id']}", headers=admin_a_h)).status_code == 404
+    assert (await test_client.get(f"/api/meals/{meal_c['id']}/edit-data", headers=admin_a_h)).status_code == 404
+    assert (await test_client.get(f"/api/dashboard/meals/{meal_c['id']}/demand", headers=admin_a_h)).status_code == 404
+    assert (await test_client.get(f"/api/dashboard/meals/{meal_c['id']}/demand-by-course-year", headers=admin_a_h)).status_code == 404
+    assert (await test_client.get(f"/api/attendance/meals/{meal_c['id']}", headers=admin_a_h)).status_code == 404
+    assert (await test_client.get(f"/api/predictions/meals/{meal_c['id']}", headers=admin_a_h)).status_code == 404
+    assert (await test_client.get(f"/api/waste/meals/{meal_c['id']}", headers=admin_a_h)).status_code == 404
+
+    # Block C student has zero meals from Block A or B in /today and /me/history
+    c_today = await test_client.get(f"/api/meals/today?meal_date={iso_date}", headers=st_c_h)
+    assert c_today.status_code == 200
+    assert [m["id"] for m in c_today.json()] == [meal_c["id"]]
+
+    c_hist = await test_client.get("/api/auth/me/history", headers=st_c_h)
+    assert c_hist.status_code == 200
+    assert [e["meal_id"] for e in c_hist.json()["entries"]] == [meal_c["id"]]
+
+    # Same-hostel check on student response submission (Block C student -> Block A meal = 403)
+    cross_resp = await test_client.put(
+        "/api/responses",
+        headers=st_c_h,
+        json={
+            "meal_id": meal_a["id"],
+            "responses": {meal_a["meal_items"][0]["id"]: True},
+        },
+    )
+    assert cross_resp.status_code == 403
+
+    # Same-hostel check on barcode scan (Block A admin scanning Block C student = 403)
+    cross_scan = await test_client.post(
+        "/api/attendance/scan",
+        headers=admin_a_h,
+        json={"meal_id": meal_a["id"], "barcode_value": "25ECE902", "scan_source": "hid_scanner"},
+    )
+    assert cross_scan.status_code == 403
+
+    # Block C admin scanning Block C student on Block C meal succeeds!
+    valid_scan_c = await test_client.post(
+        "/api/attendance/scan",
+        headers=admin_c_h,
+        json={"meal_id": meal_c["id"], "barcode_value": "25ECE902", "scan_source": "hid_scanner"},
+    )
+    assert valid_scan_c.status_code == 200
+
+    # Block C has ZERO waste logs initially (isolated from Block A & B seeded waste history)
+    stats_c = await test_client.get("/api/waste/statistics?days=30", headers=admin_c_h)
+    assert stats_c.status_code == 200
+    assert stats_c.json() == []
+
+    impact_c = await test_client.get("/api/waste/sustainability-impact?days=30", headers=admin_c_h)
+    assert impact_c.status_code == 200
+    assert impact_c.json()["total_meals_logged"] == 0
+
+    logs_c = await test_client.get("/api/waste/logs", headers=admin_c_h)
+    assert logs_c.status_code == 200
+    assert logs_c.json() == []
+
+    # Block A & B waste stats are populated and distinct
+    impact_a = (await test_client.get("/api/waste/sustainability-impact?days=30", headers=admin_a_h)).json()
+    impact_b = (await test_client.get("/api/waste/sustainability-impact?days=30", headers=admin_b_h)).json()
+    assert impact_a["total_meals_logged"] >= 20
+    assert impact_b["total_meals_logged"] >= 20
+    assert impact_a["total_prepared_kg"] > impact_b["total_prepared_kg"]

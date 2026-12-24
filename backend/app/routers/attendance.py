@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_admin
+from app.core.deps import require_admin, require_hostel_id
 from app.database import get_db
 from app.models.entities import (
     FoodResponse,
@@ -30,8 +30,9 @@ async def scan_student_barcode(
     db: AsyncSession = Depends(get_db),
 ):
     """Verify student meal attendance by college ID card barcode (mapped to roll_number)."""
+    hostel_id = require_hostel_id(admin)
     meal = await db.get(Meal, payload.meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
 
     code = payload.barcode_value.strip().upper()
@@ -45,6 +46,14 @@ async def scan_student_barcode(
         raise HTTPException(
             status_code=404,
             detail=f"No student found with ID barcode / roll number '{code}'.",
+        )
+    if student.hostel_id != hostel_id:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Student {student.full_name} ({student.roll_number or code}) belongs to "
+                f"another hostel and cannot be checked in here."
+            ),
         )
 
     # Fetch declared dish choices for this student & meal
@@ -158,11 +167,12 @@ async def get_meal_attendance_summary(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     meal = await db.get(Meal, meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
 
-    setting = await get_hostel_settings(db)
+    setting = await get_hostel_settings(db, hostel_id)
     meal_item_ids = [mi.id for mi in meal.meal_items]
 
     per_user_wants: dict[str, bool] = {}

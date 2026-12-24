@@ -37,12 +37,12 @@ class StudentHistoryScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'PREFERENCE ACCURACY',
+                          'YOUR ACCURACY SCORE',
                           style: TextStyle(
                             color: AppTheme.amberGold,
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 1.0,
+                            letterSpacing: 0.8,
                           ),
                         ),
                         const SizedBox(height: 6),
@@ -50,16 +50,16 @@ class StudentHistoryScreen extends ConsumerWidget {
                           '${history.preferenceAccuracyPct.toStringAsFixed(1)}%',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 34,
+                            fontSize: 36,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Declared choices vs. barcode-verified mess attendance',
+                          'How often your meal choices matched your ID card scans',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 13,
+                            color: Colors.white.withValues(alpha: 0.88),
+                            fontSize: 14,
                           ),
                         ),
                         const SizedBox(height: 16),
@@ -122,15 +122,15 @@ class StudentHistoryScreen extends ConsumerWidget {
               val,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),
             Text(
               label,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.78),
-                fontSize: 11,
+                color: Colors.white.withValues(alpha: 0.85),
+                fontSize: 13,
               ),
             ),
           ],
@@ -177,14 +177,14 @@ class StudentHistoryScreen extends ConsumerWidget {
                 Text(
                   '${entry.mealType.toUpperCase()} • ${entry.mealDate}',
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: AppTheme.inkSecondary,
                   ),
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
                     color: badgeBg,
                     borderRadius: BorderRadius.circular(12),
@@ -192,7 +192,7 @@ class StudentHistoryScreen extends ConsumerWidget {
                   child: Text(
                     badgeText,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12.5,
                       fontWeight: FontWeight.w800,
                       color: badgeFg,
                     ),
@@ -204,7 +204,7 @@ class StudentHistoryScreen extends ConsumerWidget {
             Text(
               entry.menuName,
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.inkPrimary,
               ),
@@ -212,23 +212,25 @@ class StudentHistoryScreen extends ConsumerWidget {
             if (entry.declaredItems.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
-                'Declared WANT: ${entry.declaredItems.join(", ")}',
-                style: const TextStyle(fontSize: 12, color: AppTheme.forestGreen),
+                'Chosen items: ${entry.declaredItems.join(", ")}',
+                style: const TextStyle(fontSize: 13.5, color: AppTheme.forestGreen),
               ),
             ],
             if (entry.attendedVerified) ...[
-              const SizedBox(height: 4),
+              const SizedBox(height: 5),
               const Row(
                 children: [
                   Icon(Icons.qr_code_scanner_rounded,
-                      size: 14, color: AppTheme.sageGreen),
-                  SizedBox(width: 4),
-                  Text(
-                    'Barcode attendance verified at mess counter',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.sageGreen,
+                      size: 16, color: AppTheme.sageGreen),
+                  SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      'ID card scanned at mess counter',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.sageGreen,
+                      ),
                     ),
                   ),
                 ],

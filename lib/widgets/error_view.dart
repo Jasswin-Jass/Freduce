@@ -35,8 +35,8 @@ class ErrorView extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 14,
+                color: Colors.grey.shade700,
+                fontSize: 15,
               ),
             ),
             if (onRetry != null) ...[

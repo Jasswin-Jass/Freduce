@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../models/food_response.dart';
 import '../../models/meal_item.dart';
@@ -53,12 +54,12 @@ class _MealResponseScreenState extends ConsumerState<MealResponseScreen> {
           const SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
+                Icon(Icons.check_circle_rounded, color: Colors.white),
                 SizedBox(width: 8),
-                Text('✓ Response saved successfully'),
+                Text('Response saved successfully'),
               ],
             ),
-            backgroundColor: Color(0xFF15803D),
+            backgroundColor: AppTheme.forestGreen,
           ),
         );
       }
@@ -115,91 +116,112 @@ class _MealResponseScreenState extends ConsumerState<MealResponseScreen> {
                                   Colors.blueGrey.shade900,
                                 ]
                               : [
-                                  const Color(0xFF15803D),
-                                  Colors.green.shade800,
+                                  AppTheme.forestGreen,
+                                  AppTheme.sageGreen,
                                 ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Text(
-                                meal.displayIcon,
-                                style: const TextStyle(fontSize: 28),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                meal.displayName.toUpperCase(),
-                                style: const TextStyle(
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  meal.iconData,
                                   color: Colors.white,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.2,
+                                  size: 26,
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  meal.displayName,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              ),
                               if (isClosed)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
+                                      horizontal: 10, vertical: 4),
                                   decoration: BoxDecoration(
-                                    color: Colors.red.shade900
-                                        .withValues(alpha: 0.8),
-                                    borderRadius: BorderRadius.circular(6),
+                                    color: AppTheme.terracotta
+                                        .withValues(alpha: 0.9),
+                                    borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: const Text(
-                                    'CLOSED',
+                                    'Closed',
                                     style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 11,
+                                      fontSize: 12.5,
                                       fontWeight: FontWeight.bold,
-                                      letterSpacing: 0.8,
                                     ),
                                   ),
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Text(
                             meal.menuName.isNotEmpty
                                 ? meal.menuName
                                 : "Menu",
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              fontSize: 16,
+                              color: Colors.white.withValues(alpha: 0.95),
+                              fontSize: 17,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             'Date: ${meal.mealDate}',
                             style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.75),
-                              fontSize: 13,
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontSize: 14,
                             ),
                           ),
                           if (hasExisting) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
+                                horizontal: 10,
+                                vertical: 6,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(6),
+                                color: Colors.white.withValues(alpha: 0.18),
+                                borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Text(
-                                '✓ You have submitted preferences for this meal',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_rounded,
+                                    color: Colors.white,
+                                    size: 16,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'You have already saved your choices for this meal',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -225,9 +247,9 @@ class _MealResponseScreenState extends ConsumerState<MealResponseScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Responses for this meal are closed (deadline passed on ${meal.formatDeadlineKolkata()}). Your selections are read-only.',
+                                'Responses are closed (deadline passed ${meal.formatDeadlineKolkata()}). Your choices are view-only.',
                                 style: TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 14,
                                   color: Colors.grey.shade800,
                                 ),
                               ),
@@ -240,9 +262,11 @@ class _MealResponseScreenState extends ConsumerState<MealResponseScreen> {
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFFDE68A)),
+                          color: AppTheme.amberSoft,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: AppTheme.amberGold.withValues(alpha: 0.5),
+                          ),
                         ),
                         child: Row(
                           children: [
@@ -251,9 +275,9 @@ class _MealResponseScreenState extends ConsumerState<MealResponseScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Response deadline: ${meal.formatDeadlineKolkata()}',
+                                'Respond by: ${meal.formatDeadlineKolkata()}',
                                 style: const TextStyle(
-                                  fontSize: 13,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFF92400E),
                                 ),
@@ -267,12 +291,12 @@ class _MealResponseScreenState extends ConsumerState<MealResponseScreen> {
 
                     Text(
                       isClosed
-                          ? 'Your Recorded Choices:'
+                          ? 'Your Saved Choices:'
                           : 'Select what you want to eat:',
                       style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF0F172A),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.inkPrimary,
                       ),
                     ),
                     const SizedBox(height: 12),

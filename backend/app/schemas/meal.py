@@ -37,6 +37,7 @@ class MealItemOut(BaseModel):
 
 class MealOut(BaseModel):
     id: int
+    hostel_id: int | None = None
     meal_date: str
     meal_type: str
     menu_name: str

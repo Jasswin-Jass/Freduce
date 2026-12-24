@@ -17,8 +17,8 @@ class LoadingView extends StatelessWidget {
             Text(
               message!,
               style: TextStyle(
-                color: Colors.grey.shade600,
-                fontSize: 14,
+                color: Colors.grey.shade700,
+                fontSize: 15,
               ),
             ),
           ],

@@ -42,7 +42,7 @@ class MealEditorFoodRow extends StatelessWidget {
                     Text(
                       item.foodName,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: 17,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF0F172A),
                       ),
@@ -51,24 +51,26 @@ class MealEditorFoodRow extends StatelessWidget {
                       const SizedBox(height: 4),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                            horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
                           color: Colors.green.shade50,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(6),
                           border: Border.all(color: Colors.green.shade200),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(Icons.check_circle_rounded,
-                                size: 12, color: Colors.green.shade700),
+                                size: 14, color: Colors.green.shade700),
                             const SizedBox(width: 4),
-                            Text(
-                              'Has ${item.responseCount} student response${item.responseCount == 1 ? "" : "s"}',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.green.shade800,
+                            Flexible(
+                              child: Text(
+                                '${item.responseCount} student response${item.responseCount == 1 ? "" : "s"}',
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.green.shade800,
+                                ),
                               ),
                             ),
                           ],
@@ -81,7 +83,7 @@ class MealEditorFoodRow extends StatelessWidget {
               const SizedBox(width: 12),
               // Portion input
               SizedBox(
-                width: 90,
+                width: 96,
                 child: TextFormField(
                   initialValue: item.portionGrams > 0
                       ? item.portionGrams.toString()

@@ -2,16 +2,17 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_user, require_admin
+from app.core.deps import get_current_user, require_admin, require_hostel_id
 from app.database import get_db
 from app.models.entities import (
     AcademicCalendarEvent,
     Course,
     FoodItem,
+    Hostel,
     StudyYear,
     User,
 )
-from app.schemas.auth import CourseOut, StudyYearOut
+from app.schemas.auth import CourseOut, HostelOut, StudyYearOut
 from app.schemas.calendar import (
     CalendarEventCreate,
     CalendarEventOut,
@@ -22,6 +23,13 @@ from app.schemas.meal import FoodItemCreate, FoodItemOut
 from app.services.forecasting_service import get_hostel_settings
 
 router = APIRouter(tags=["Reference & Settings"])
+
+
+@router.get("/hostels", response_model=list[HostelOut])
+async def list_hostels(db: AsyncSession = Depends(get_db)):
+    """Public list of registered college hostels (used on student registration)."""
+    res = await db.execute(select(Hostel).order_by(Hostel.id.asc()))
+    return list(res.scalars().all())
 
 
 @router.get("/courses", response_model=list[CourseOut])
@@ -134,7 +142,11 @@ async def get_settings_endpoint(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    return await get_hostel_settings(db)
+    hostel_id = require_hostel_id(user)
+    try:
+        return await get_hostel_settings(db, hostel_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Hostel not found.")
 
 
 @router.put("/settings/hostel", response_model=HostelSettingOut)
@@ -143,7 +155,13 @@ async def update_settings_endpoint(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    setting = await get_hostel_settings(db)
+    hostel_id = require_hostel_id(admin)
+    try:
+        setting = await get_hostel_settings(db, hostel_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Hostel not found.")
+    if payload.college_name is not None:
+        setting.college_name = payload.college_name.strip()
     if payload.hostel_name is not None:
         setting.hostel_name = payload.hostel_name.strip()
     if payload.total_enrolled_students is not None:

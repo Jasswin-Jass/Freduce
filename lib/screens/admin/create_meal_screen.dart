@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
+import '../../models/meal.dart';
 import '../../models/meal_edit_data.dart';
 import '../../providers/menu_provider.dart';
 import '../../providers/api_provider.dart';
@@ -252,12 +254,12 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
           const SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
+                Icon(Icons.check_circle_rounded, color: Colors.white),
                 SizedBox(width: 8),
-                Text('✓ Meal created successfully'),
+                Text('Meal created successfully'),
               ],
             ),
-            backgroundColor: Color(0xFF15803D),
+            backgroundColor: AppTheme.forestGreen,
           ),
         );
         Navigator.pop(context);
@@ -344,7 +346,7 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
                   child: Row(
                     children: [
                       const Icon(Icons.calendar_month_outlined,
-                          color: Color(0xFF15803D)),
+                          color: AppTheme.forestGreen),
                       const SizedBox(width: 10),
                       Text(
                         _formatDisplayDate(_selectedDate),
@@ -378,18 +380,48 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                items: const [
+                items: [
                   DropdownMenuItem(
                     value: 'breakfast',
-                    child: Text('🍳 Breakfast'),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Meal.iconForType('breakfast'),
+                          size: 20,
+                          color: AppTheme.forestGreen,
+                        ),
+                        const SizedBox(width: 10),
+                        const Text('Breakfast'),
+                      ],
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'lunch',
-                    child: Text('🍛 Lunch'),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Meal.iconForType('lunch'),
+                          size: 20,
+                          color: AppTheme.forestGreen,
+                        ),
+                        const SizedBox(width: 10),
+                        const Text('Lunch'),
+                      ],
+                    ),
                   ),
                   DropdownMenuItem(
                     value: 'dinner',
-                    child: Text('🌙 Dinner'),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Meal.iconForType('dinner'),
+                          size: 20,
+                          color: AppTheme.forestGreen,
+                        ),
+                        const SizedBox(width: 10),
+                        const Text('Dinner'),
+                      ],
+                    ),
                   ),
                 ],
                 onChanged: (val) {
@@ -414,8 +446,8 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                'Default recommended: Previous day at 8:00 PM (Asia/Kolkata)',
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                'Tip: Set to the day before at 8:00 PM (India time)',
+                style: TextStyle(fontSize: 13.5, color: Colors.grey.shade700),
               ),
               const SizedBox(height: 6),
               InkWell(
@@ -609,7 +641,7 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0F172A),
+                    color: AppTheme.forestGreen,
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Column(
@@ -618,10 +650,10 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
                       Text(
                         '${_selectedMealType.toUpperCase()} • ${_formatDisplayDate(_selectedDate)}',
                         style: const TextStyle(
-                          color: Color(0xFF38BDF8),
-                          fontSize: 13,
+                          color: AppTheme.amberGold,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.bold,
-                          letterSpacing: 1.0,
+                          letterSpacing: 0.8,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -631,7 +663,7 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
                             : 'Menu Name',
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 17,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -640,13 +672,16 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
                             padding: const EdgeInsets.only(bottom: 4.0),
                             child: Row(
                               children: [
-                                const Text('• ',
-                                    style: TextStyle(color: Colors.white70)),
-                                Text(
-                                  '${f.foodName} (${f.portionGrams}g)',
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 13,
+                                const Icon(Icons.circle,
+                                    size: 6, color: Colors.white70),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '${f.foodName} (${f.portionGrams}g)',
+                                    style: const TextStyle(
+                                      color: Colors.white70,
+                                      fontSize: 14,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -654,10 +689,10 @@ class _CreateMealScreenState extends ConsumerState<CreateMealScreen> {
                           )),
                       const Divider(color: Colors.white24, height: 18),
                       Text(
-                        'Response deadline: ${_formatDisplayDateTime(_responseDeadline)}',
+                        'Respond by: ${_formatDisplayDateTime(_responseDeadline)}',
                         style: const TextStyle(
-                          color: Color(0xFFFDE68A),
-                          fontSize: 12,
+                          color: AppTheme.amberSoft,
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w500,
                         ),
                       ),

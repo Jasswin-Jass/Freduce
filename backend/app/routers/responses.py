@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_current_user, require_admin
+from app.core.deps import get_current_user, require_admin, require_hostel_id
 from app.core.timezone import is_deadline_passed, now_utc
 from app.database import get_db
 from app.models.entities import (
@@ -30,6 +30,10 @@ async def get_my_responses(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(user)
+    meal = await db.get(Meal, meal_id)
+    if meal is None or meal.hostel_id != hostel_id:
+        raise HTTPException(status_code=404, detail="Meal not found.")
     res = await db.execute(
         select(FoodResponse)
         .join(MealItem, MealItem.id == FoodResponse.meal_item_id)
@@ -53,9 +57,15 @@ async def save_student_responses(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(user)
     meal = await db.get(Meal, payload.meal_id)
     if meal is None:
         raise HTTPException(status_code=404, detail="Meal not found.")
+    if meal.hostel_id != hostel_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only submit meal responses for your own hostel.",
+        )
     if is_deadline_passed(meal.response_deadline):
         raise HTTPException(
             status_code=403,
@@ -113,6 +123,11 @@ async def get_meal_food_demand(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
+    meal = await db.get(Meal, meal_id)
+    if meal is None or meal.hostel_id != hostel_id:
+        raise HTTPException(status_code=404, detail="Meal not found.")
+
     wants_expr = func.sum(case((FoodResponse.wants_food.is_(True), 1), else_=0))
     dont_wants_expr = func.sum(case((FoodResponse.wants_food.is_(False), 1), else_=0))
 
@@ -155,6 +170,11 @@ async def get_meal_demand_by_course_year(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
+    meal = await db.get(Meal, meal_id)
+    if meal is None or meal.hostel_id != hostel_id:
+        raise HTTPException(status_code=404, detail="Meal not found.")
+
     wants_expr = func.sum(case((FoodResponse.wants_food.is_(True), 1), else_=0))
     dont_wants_expr = func.sum(case((FoodResponse.wants_food.is_(False), 1), else_=0))
 
@@ -175,7 +195,7 @@ async def get_meal_demand_by_course_year(
         .join(User, User.id == FoodResponse.user_id)
         .outerjoin(Course, Course.id == User.course_id)
         .outerjoin(StudyYear, StudyYear.id == User.study_year_id)
-        .where(MealItem.meal_id == meal_id)
+        .where(MealItem.meal_id == meal_id, User.hostel_id == hostel_id)
     )
     if course_id is not None:
         stmt = stmt.where(User.course_id == course_id)

@@ -40,6 +40,26 @@ class StudyYear(Base):
     label: Mapped[str] = mapped_column(String(32), nullable=False)
 
 
+class Hostel(Base):
+    __tablename__ = "hostels"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    college_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    hostel_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    hostel_code: Mapped[str] = mapped_column(
+        String(32), unique=True, nullable=False, index=True
+    )
+    total_enrolled_students: Mapped[int] = mapped_column(Integer, default=800, nullable=False)
+    default_safety_margin_pct: Mapped[float] = mapped_column(Float, default=0.05, nullable=False)
+    timezone: Mapped[str] = mapped_column(String(64), default="Asia/Kolkata", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False
+    )
+
+
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (
@@ -53,6 +73,9 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     full_name: Mapped[str] = mapped_column(String(160), nullable=False)
     role: Mapped[str] = mapped_column(String(24), default="student", nullable=False, index=True)
+    hostel_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("hostels.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     roll_number: Mapped[str | None] = mapped_column(
         String(32), unique=True, nullable=True, index=True
     )
@@ -73,6 +96,7 @@ class User(Base):
         DateTime(timezone=True), default=now_utc, onupdate=now_utc, nullable=False
     )
 
+    hostel: Mapped[Hostel | None] = relationship("Hostel", lazy="selectin")
     course: Mapped[Course | None] = relationship("Course", lazy="selectin")
     study_year: Mapped[StudyYear | None] = relationship("StudyYear", lazy="selectin")
 
@@ -144,7 +168,7 @@ class FoodItem(Base):
 class Meal(Base):
     __tablename__ = "meals"
     __table_args__ = (
-        UniqueConstraint("meal_date", "meal_type", name="uq_meals_date_type"),
+        UniqueConstraint("hostel_id", "meal_date", "meal_type", name="uq_meals_hostel_date_type"),
         CheckConstraint(
             "meal_type IN ('breakfast', 'lunch', 'dinner')",
             name="ck_meals_type",
@@ -152,6 +176,9 @@ class Meal(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    hostel_id: Mapped[int | None] = mapped_column(
+        Integer, ForeignKey("hostels.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     meal_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     meal_type: Mapped[str] = mapped_column(String(24), nullable=False)
     menu_name: Mapped[str] = mapped_column(String(240), nullable=False)

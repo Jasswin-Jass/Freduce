@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../core/utils/validators.dart';
 import '../../models/meal.dart';
@@ -202,12 +203,12 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
           const SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
+                Icon(Icons.check_circle_rounded, color: Colors.white),
                 SizedBox(width: 8),
-                Text('✓ Waste record saved successfully'),
+                Text('Waste record saved successfully'),
               ],
             ),
-            backgroundColor: Color(0xFF15803D),
+            backgroundColor: AppTheme.forestGreen,
           ),
         );
         context.pop();
@@ -266,7 +267,7 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
     );
   }
 
-  Widget _buildExistingRecordView(dynamic meal, WasteLog existingLog) {
+  Widget _buildExistingRecordView(Meal? meal, WasteLog existingLog) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16.0),
       child: Column(
@@ -279,31 +280,41 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
               padding: const EdgeInsets.all(16.0),
               child: Row(
                 children: [
-                  Text(
-                    meal?.displayIcon ?? '🍽️',
-                    style: const TextStyle(fontSize: 28),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.softSage,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      meal?.iconData ?? Icons.restaurant_rounded,
+                      size: 26,
+                      color: AppTheme.forestGreen,
+                    ),
                   ),
                   const SizedBox(width: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        meal?.displayName ?? 'Meal',
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF0F172A),
-                        ),
-                      ),
-                      if (meal?.menuName != null && meal.menuName.isNotEmpty)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         Text(
-                          meal.menuName,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey.shade600,
+                          meal?.displayName ?? 'Meal',
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.inkPrimary,
                           ),
                         ),
-                    ],
+                        if (meal != null && meal.menuName.isNotEmpty)
+                          Text(
+                            meal.menuName,
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              color: AppTheme.inkSecondary,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -415,7 +426,7 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
   }
 
   Widget _buildWasteForm(
-    dynamic meal,
+    Meal? meal,
     AsyncValue<dynamic> predictionAsync,
     bool isSubmitting,
     bool hasExisting,
@@ -434,31 +445,41 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
                   children: [
-                    Text(
-                      meal?.displayIcon ?? '🍽️',
-                      style: const TextStyle(fontSize: 28),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.softSage,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        meal?.iconData ?? Icons.restaurant_rounded,
+                        size: 26,
+                        color: AppTheme.forestGreen,
+                      ),
                     ),
                     const SizedBox(width: 12),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          meal?.displayName ?? 'Meal',
-                          style: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
-                        if (meal?.menuName != null && meal.menuName.isNotEmpty)
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            meal.menuName,
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.grey.shade600,
+                            meal?.displayName ?? 'Meal',
+                            style: const TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.inkPrimary,
                             ),
                           ),
-                      ],
+                          if (meal != null && meal.menuName.isNotEmpty)
+                            Text(
+                              meal.menuName,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                color: AppTheme.inkSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -485,16 +506,18 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
                         children: [
                           Icon(
                             Icons.lightbulb_outline_rounded,
-                            size: 16,
+                            size: 18,
                             color: Color(0xFF1D4ED8),
                           ),
                           SizedBox(width: 6),
-                          Text(
-                            'Preparation Recommendation Reference',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF1E40AF),
+                          Expanded(
+                            child: Text(
+                              'Suggested Cooking Amounts (Reference)',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF1E40AF),
+                              ),
                             ),
                           ),
                         ],
@@ -505,7 +528,7 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
                             child: Text(
                               '• ${p.foodName}: ${p.recommendedPortions} portions (${p.formattedQuantity})',
                               style: const TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: Color(0xFF1E3A8A),
                               ),
                             ),
@@ -662,22 +685,25 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
             const SizedBox(height: 24),
 
             // Dish-level Waste & Consumption Breakdown
-            if (meal is Meal && meal.mealItems.isNotEmpty) ...[
+            if (meal != null && meal.mealItems.isNotEmpty) ...[
               const SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Dish-Level Breakdown (Optional)',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF14241B),
+                  const Expanded(
+                    child: Text(
+                      'Dish-Level Breakdown (Optional)',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.inkPrimary,
+                      ),
                     ),
                   ),
-                  TextButton(
+                  TextButton.icon(
                     onPressed: () => setState(() => _autoSumFromDishes(meal)),
-                    child: const Text('Sum → Totals'),
+                    icon: const Icon(Icons.calculate_outlined, size: 18),
+                    label: const Text('Add to Totals'),
                   ),
                 ],
               ),
@@ -691,7 +717,7 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
                           Text(
                             '${mi.foodItem?.name ?? "Dish"} (${mi.portionGrams}g/portion)',
                             style: const TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 13),
+                                fontWeight: FontWeight.w700, fontSize: 14),
                           ),
                           const SizedBox(height: 8),
                           Row(
@@ -761,7 +787,7 @@ class _WasteEntryScreenState extends ConsumerState<WasteEntryScreen> {
                   child: FilledButton.icon(
                     onPressed: isSubmitting
                         ? null
-                        : () => _handleSaveWaste(meal is Meal ? meal : null),
+                        : () => _handleSaveWaste(meal),
                     icon: isSubmitting
                         ? const SizedBox(
                             width: 18,

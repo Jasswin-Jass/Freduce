@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_theme.dart';
 import '../models/meal.dart';
 
 class MealCard extends StatelessWidget {
@@ -37,17 +38,28 @@ class MealCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  meal.displayIcon,
-                  style: const TextStyle(fontSize: 24),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isClosed ? Colors.grey.shade100 : AppTheme.softSage,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    meal.iconData,
+                    size: 22,
+                    color: isClosed
+                        ? Colors.grey.shade600
+                        : AppTheme.forestGreen,
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     meal.displayName,
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: FontWeight.bold,
+                      color: AppTheme.inkPrimary,
                     ),
                   ),
                 ),
@@ -58,26 +70,26 @@ class MealCard extends StatelessWidget {
                 if (meal.mealItems.isNotEmpty)
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
                       color: isClosed
                           ? Colors.grey.shade100
-                          : Colors.green.shade50,
+                          : AppTheme.softSage,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: isClosed
                             ? Colors.grey.shade300
-                            : Colors.green.shade200,
+                            : AppTheme.sageGreen.withValues(alpha: 0.4),
                       ),
                     ),
                     child: Text(
                       '${meal.mealItems.length} items',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: isClosed
-                            ? Colors.grey.shade600
-                            : Colors.green.shade800,
+                            ? Colors.grey.shade700
+                            : AppTheme.forestGreen,
                       ),
                     ),
                   ),
@@ -86,9 +98,10 @@ class MealCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               foodSummary.isNotEmpty ? foodSummary : 'No items listed yet',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade700,
+              style: const TextStyle(
+                fontSize: 15,
+                color: AppTheme.inkSecondary,
+                height: 1.35,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
@@ -101,22 +114,24 @@ class MealCard extends StatelessWidget {
                     isClosed
                         ? Icons.lock_clock_outlined
                         : Icons.access_time_rounded,
-                    size: 14,
+                    size: 16,
                     color: isClosed
-                        ? Colors.grey.shade500
-                        : const Color(0xFFD97706),
+                        ? Colors.grey.shade600
+                        : const Color(0xFFB45309),
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    isClosed
-                        ? 'Responses closed (${meal.formatDeadlineKolkata()})'
-                        : 'Deadline: ${meal.formatDeadlineKolkata()}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: isClosed
-                          ? Colors.grey.shade500
-                          : const Color(0xFFB45309),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      isClosed
+                          ? 'Closed (${meal.formatDeadlineKolkata()})'
+                          : 'Respond by: ${meal.formatDeadlineKolkata()}',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: isClosed
+                            ? Colors.grey.shade600
+                            : const Color(0xFF92400E),
+                      ),
                     ),
                   ),
                 ],

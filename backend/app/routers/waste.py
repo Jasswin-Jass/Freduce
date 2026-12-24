@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.deps import require_admin
+from app.core.deps import require_admin, require_hostel_id
 from app.core.timezone import today_ist
 from app.database import get_db
 from app.models.entities import (
@@ -160,6 +160,10 @@ async def get_waste_log_for_meal(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
+    meal = await db.get(Meal, meal_id)
+    if meal is None or meal.hostel_id != hostel_id:
+        raise HTTPException(status_code=404, detail="Meal not found.")
     res = await db.execute(select(WasteLog).where(WasteLog.meal_id == meal_id))
     log = res.scalar_one_or_none()
     if log is None:
@@ -173,8 +177,9 @@ async def create_waste_log(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     meal = await db.get(Meal, payload.meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
 
     dup = await db.execute(select(WasteLog.id).where(WasteLog.meal_id == payload.meal_id))
@@ -232,11 +237,12 @@ async def update_waste_log(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     log = await db.get(WasteLog, waste_log_id)
     if log is None:
         raise HTTPException(status_code=404, detail="Waste log not found.")
     meal = await db.get(Meal, log.meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Associated meal not found.")
 
     _validate_balance(payload.prepared_portions, payload.served_portions, payload.wasted_portions)
@@ -271,6 +277,7 @@ async def get_waste_statistics(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     cutoff = today_ist() - timedelta(days=days - 1)
     res = await db.execute(
         select(
@@ -284,7 +291,7 @@ async def get_waste_statistics(
             func.sum(WasteLog.wasted_kg),
         )
         .join(Meal, Meal.id == WasteLog.meal_id)
-        .where(Meal.meal_date >= cutoff)
+        .where(Meal.hostel_id == hostel_id, Meal.meal_date >= cutoff)
         .group_by(Meal.meal_date)
         .order_by(Meal.meal_date.asc())
     )
@@ -315,12 +322,13 @@ async def get_sustainability_impact(
     db: AsyncSession = Depends(get_db),
 ):
     """SDG 12.3/12.5 resource impact + dish-level waste + prediction error tracking."""
+    hostel_id = require_hostel_id(admin)
     cutoff = today_ist() - timedelta(days=days - 1)
 
     logs_res = await db.execute(
         select(WasteLog, Meal)
         .join(Meal, Meal.id == WasteLog.meal_id)
-        .where(Meal.meal_date >= cutoff)
+        .where(Meal.hostel_id == hostel_id, Meal.meal_date >= cutoff)
     )
     rows = logs_res.all()
     tot_p_kg = sum(float(l.prepared_kg or 0.0) for l, _ in rows)
@@ -344,7 +352,7 @@ async def get_sustainability_impact(
         .join(WasteLogItem, WasteLogItem.food_item_id == FoodItem.id)
         .join(WasteLog, WasteLog.id == WasteLogItem.waste_log_id)
         .join(Meal, Meal.id == WasteLog.meal_id)
-        .where(Meal.meal_date >= cutoff)
+        .where(Meal.hostel_id == hostel_id, Meal.meal_date >= cutoff)
         .group_by(
             FoodItem.id,
             FoodItem.name,
@@ -383,11 +391,13 @@ async def get_sustainability_impact(
         water_wasted = tot_w_kg * 1550.0
         co2_wasted = tot_w_kg * 1.9
 
-    # Prediction error comparison against saved snapshots
+    # Prediction error comparison against saved snapshots (scoped to hostel)
     att_err_res = await db.execute(
         select(PredictionSnapshot.expected_attendance, WasteLog.actual_attendance_count)
         .join(WasteLog, WasteLog.meal_id == PredictionSnapshot.meal_id)
+        .join(Meal, Meal.id == WasteLog.meal_id)
         .where(
+            Meal.hostel_id == hostel_id,
             PredictionSnapshot.food_item_id.is_(None),
             WasteLog.actual_attendance_count.is_not(None),
         )
@@ -397,12 +407,13 @@ async def get_sustainability_impact(
     dish_err_res = await db.execute(
         select(PredictionSnapshot.expected_demand, WasteLogItem.served_portions)
         .join(WasteLog, WasteLog.meal_id == PredictionSnapshot.meal_id)
+        .join(Meal, Meal.id == WasteLog.meal_id)
         .join(
             WasteLogItem,
             (WasteLogItem.waste_log_id == WasteLog.id)
             & (WasteLogItem.food_item_id == PredictionSnapshot.food_item_id),
         )
-        .where(PredictionSnapshot.food_item_id.is_not(None))
+        .where(Meal.hostel_id == hostel_id, PredictionSnapshot.food_item_id.is_not(None))
     )
     dish_errs = [abs(p - a) for p, a in dish_err_res.all()]
 
@@ -428,7 +439,12 @@ async def list_waste_logs(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     res = await db.execute(
-        select(WasteLog).order_by(WasteLog.created_at.desc()).limit(limit)
+        select(WasteLog)
+        .join(Meal, Meal.id == WasteLog.meal_id)
+        .where(Meal.hostel_id == hostel_id)
+        .order_by(WasteLog.created_at.desc())
+        .limit(limit)
     )
     return [_serialize_waste_log(l) for l in res.scalars().all()]

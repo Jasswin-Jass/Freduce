@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../core/theme/app_theme.dart';
 import '../models/food_prediction.dart';
 
 class FoodPredictionCard extends StatefulWidget {
@@ -21,75 +23,98 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
     final p = widget.prediction;
     final hasHistory = p.hasHistoricalData;
     final noShowPercent = (p.historicalNoShowRate * 100).toStringAsFixed(1);
+    final confidencePct = (p.confidenceScore * 100).round();
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 14),
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Food Name & Portion info
+            // Food name and serving portion
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
                   child: Text(
                     p.foodName,
                     style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF0F172A),
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.inkPrimary,
                     ),
                   ),
                 ),
-                // Mode badge + serving portion
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 7, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: p.isMlPrediction
-                            ? const Color(0xFFE6F0E7)
-                            : const Color(0xFFFCF3E0),
-                        borderRadius: BorderRadius.circular(6),
+                if (p.portionGrams > 0) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.warmCream,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFFE4E0D5)),
+                    ),
+                    child: Text(
+                      '${p.portionGrams.toInt()} g',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.inkSecondary,
                       ),
-                      child: Text(
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            // Mode badge + confidence
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: p.isMlPrediction
+                        ? AppTheme.softSage
+                        : AppTheme.amberSoft,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
                         p.isMlPrediction
-                            ? 'ML ${(p.confidenceScore * 100).round()}%'
-                            : 'Heuristic',
+                            ? Icons.auto_awesome_rounded
+                            : Icons.rule_rounded,
+                        size: 15,
+                        color: p.isMlPrediction
+                            ? AppTheme.forestGreen
+                            : const Color(0xFF92400E),
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        p.isMlPrediction
+                            ? 'ML Forecast · $confidencePct% confident'
+                            : 'Simple Estimate',
                         style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                           color: p.isMlPrediction
-                              ? const Color(0xFF1F4A33)
+                              ? AppTheme.forestGreen
                               : const Color(0xFF92400E),
                         ),
                       ),
-                    ),
-                    if (p.portionGrams > 0) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: Colors.grey.shade300),
-                        ),
-                        child: Text(
-                          '${p.portionGrams.toInt()} g',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade800,
-                          ),
-                        ),
-                      ),
                     ],
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -102,43 +127,70 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Students requesting this',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.people_outline_rounded,
+                            size: 15,
+                            color: AppTheme.inkSecondary,
+                          ),
+                          SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              'Students requesting this',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.inkSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         '${p.confirmedWantCount}',
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.inkPrimary,
                         ),
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Expected demand',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                        ),
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.trending_up_rounded,
+                            size: 15,
+                            color: AppTheme.inkSecondary,
+                          ),
+                          SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              'Expected demand (p50)',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.inkSecondary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
                         '${p.expectedDemand.toStringAsFixed(1)} portions',
                         style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.inkPrimary,
                         ),
                       ),
                     ],
@@ -153,22 +205,24 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
               width: double.infinity,
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFF0FDF4),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF86EFAC)),
+                color: AppTheme.softSage,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: AppTheme.sageGreen.withValues(alpha: 0.65),
+                ),
               ),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(9),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF15803D),
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppTheme.forestGreen,
+                      borderRadius: BorderRadius.circular(10),
                     ),
                     child: const Icon(
                       Icons.soup_kitchen_rounded,
                       color: Colors.white,
-                      size: 22,
+                      size: 24,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -177,34 +231,34 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'RECOMMENDED PREPARATION',
+                          'RECOMMENDED TO COOK',
                           style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
                             letterSpacing: 0.5,
-                            color: Color(0xFF166534),
+                            color: AppTheme.forestGreen,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
+                        const SizedBox(height: 3),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             Text(
                               '${p.recommendedPortions} portions',
                               style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF14532D),
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                color: AppTheme.forestDark,
                               ),
                             ),
-                            const SizedBox(width: 8),
                             Text(
-                              '≈ ${p.formattedQuantity}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: Colors.green.shade800,
+                              'about ${p.formattedQuantity}',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.forestGreen,
                               ),
                             ),
                           ],
@@ -219,36 +273,39 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
 
             // Historical Adjustment Note
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
               decoration: BoxDecoration(
-                color: hasHistory
-                    ? const Color(0xFFFEF3C7)
-                    : const Color(0xFFF1F5F9),
-                borderRadius: BorderRadius.circular(6),
+                color: hasHistory ? AppTheme.amberSoft : AppTheme.warmCream,
+                borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    hasHistory
-                        ? Icons.history_rounded
-                        : Icons.info_outline_rounded,
-                    size: 14,
-                    color: hasHistory
-                        ? const Color(0xFFB45309)
-                        : const Color(0xFF64748B),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 1),
+                    child: Icon(
+                      hasHistory
+                          ? Icons.history_rounded
+                          : Icons.info_outline_rounded,
+                      size: 16,
+                      color: hasHistory
+                          ? const Color(0xFFB45309)
+                          : AppTheme.inkSecondary,
+                    ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 7),
                   Expanded(
                     child: Text(
                       hasHistory
-                          ? 'Historical attendance adjustment: $noShowPercent%'
-                          : 'No historical attendance data yet. Recommendation based on current demand.',
+                          ? 'Adjusted for past no-shows ($noShowPercent% of students who said yes typically do not attend).'
+                          : 'No past attendance logs yet. This estimate uses current student responses.',
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.35,
                         color: hasHistory
                             ? const Color(0xFF92400E)
-                            : const Color(0xFF475569),
+                            : AppTheme.inkSecondary,
                       ),
                     ),
                   ),
@@ -264,26 +321,33 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
                   _isExpanded = !_isExpanded;
                 });
               },
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const Icon(
+                      Icons.calculate_outlined,
+                      size: 18,
+                      color: AppTheme.forestGreen,
+                    ),
+                    const SizedBox(width: 6),
                     Text(
                       _isExpanded ? 'Hide explanation' : 'How this was calculated',
                       style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF2563EB),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.forestGreen,
                       ),
                     ),
+                    const SizedBox(width: 2),
                     Icon(
                       _isExpanded
                           ? Icons.keyboard_arrow_up_rounded
                           : Icons.keyboard_arrow_down_rounded,
-                      size: 16,
-                      color: const Color(0xFF2563EB),
+                      size: 20,
+                      color: AppTheme.forestGreen,
                     ),
                   ],
                 ),
@@ -294,61 +358,102 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+                  color: const Color(0xFFFAF8F4),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFE4E0D5)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Calculation Breakdown:',
+                    const Text(
+                      'Calculation Breakdown',
                       style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.grey.shade800,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.inkPrimary,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '• Model: ${p.modelVersion} (${p.predictionMode.toUpperCase()})',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    const SizedBox(height: 8),
+                    _breakdownLine(
+                      Icons.psychology_outlined,
+                      p.isMlPrediction
+                          ? 'Forecast method: Smart ML model (${p.modelVersion})'
+                          : 'Forecast method: Simple rule-based estimate (${p.modelVersion})',
+                      isBold: true,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '• Current student demand: ${p.confirmedWantCount} requested ${p.foodName}',
-                      style: const TextStyle(fontSize: 12),
+                    _breakdownLine(
+                      Icons.people_outline_rounded,
+                      'Current student requests: ${p.confirmedWantCount} asked for ${p.foodName}.',
                     ),
-                    const SizedBox(height: 3),
-                    if (p.explanationFactors.isNotEmpty) ...[
+                    if (p.explanationFactors.isNotEmpty)
                       ...p.explanationFactors.map(
-                        (f) => Padding(
-                          padding: const EdgeInsets.only(bottom: 2),
-                          child: Text('• $f', style: const TextStyle(fontSize: 12)),
+                        (f) => _breakdownLine(
+                          Icons.check_circle_outline_rounded,
+                          f,
                         ),
+                      )
+                    else if (hasHistory)
+                      _breakdownLine(
+                        Icons.history_rounded,
+                        'Past no-show adjustment ($noShowPercent%): ${p.confirmedWantCount} x (1 - ${p.historicalNoShowRate.toStringAsFixed(2)}) = ${p.expectedDemand.toStringAsFixed(1)} portions.',
                       ),
-                    ] else if (hasHistory)
-                      Text(
-                        '• Historical no-show adjustment: $noShowPercent%\n'
-                        '  Expected = ${p.confirmedWantCount} × (1 − ${p.historicalNoShowRate}) = ${p.expectedDemand.toStringAsFixed(2)} portions',
-                        style: const TextStyle(fontSize: 12),
+                    if (p.p85UpperDemand > 0 || p.safetyMarginPortions > 0)
+                      _breakdownLine(
+                        Icons.shield_outlined,
+                        'Busy-day upper estimate (p85): ${p.p85UpperDemand.toStringAsFixed(1)} portions (+${p.safetyMarginPortions} extra cushion portions).',
                       ),
-                    if (p.safetyMarginPortions > 0) ...[
-                      const SizedBox(height: 2),
-                      Text(
-                        '• Quantile p85 upper bound: ${p.p85UpperDemand.toStringAsFixed(1)} (+${p.safetyMarginPortions} safety portions)',
-                        style: const TextStyle(fontSize: 12),
+                    _breakdownLine(
+                      Icons.soup_kitchen_rounded,
+                      'Recommended to cook: ${p.recommendedPortions} portions (about ${p.formattedQuantity}).',
+                      isBold: true,
+                    ),
+                    const SizedBox(height: 8),
+                    const Divider(color: Color(0xFFE4E0D5)),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'What these terms mean',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.forestGreen,
                       ),
-                    ],
-                    const SizedBox(height: 3),
-                    Text(
-                      '• Recommended: ${p.recommendedPortions} portions (${p.formattedQuantity})',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _termExplanation(
+                      icon: Icons.pie_chart_outline_rounded,
+                      term: p.historicalTakeRate > 0
+                          ? 'Take-rate (${(p.historicalTakeRate * 100).round()}%)'
+                          : 'Take-rate',
+                      explanation: p.historicalTakeRate > 0
+                          ? 'Out of every 100 students who attend, about ${(p.historicalTakeRate * 100).round()} usually take ${p.foodName}.'
+                          : 'Percentage of students who attend a meal that actually take this dish.',
+                    ),
+                    _termExplanation(
+                      icon: Icons.delete_outline_rounded,
+                      term: p.historicalWasteRate > 0
+                          ? 'Waste-rate (${(p.historicalWasteRate * 100).round()}%)'
+                          : 'Waste-rate',
+                      explanation: p.historicalWasteRate > 0
+                          ? 'In past meals, about ${(p.historicalWasteRate * 100).round()}% of cooked ${p.foodName} was left uneaten. High-waste dishes get trimmed down slightly.'
+                          : 'Share of cooked food typically left uneaten in past meals. Helps trim excess.',
+                    ),
+                    _termExplanation(
+                      icon: Icons.shield_outlined,
+                      term: p.safetyMarginPortions > 0
+                          ? 'p85 safety cushion (+${p.safetyMarginPortions} portions)'
+                          : 'p85 safety cushion',
+                      explanation:
+                          'Extra buffer between our expected middle guess (p50) and a busy day (covering ~85% of days), so food does not run short.',
+                    ),
+                    _termExplanation(
+                      icon: Icons.verified_outlined,
+                      term: p.isMlPrediction && p.confidenceScore > 0
+                          ? 'Model confidence ($confidencePct%)'
+                          : 'Model confidence %',
+                      explanation:
+                          'How reliable this estimate is, based on past model accuracy and how many students responded to the menu.',
                     ),
                   ],
                 ),
@@ -356,6 +461,85 @@ class _FoodPredictionCardState extends State<FoodPredictionCard> {
             ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _breakdownLine(
+    IconData icon,
+    String text, {
+    bool isBold = false,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 16, color: AppTheme.forestGreen),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
+                color: AppTheme.inkPrimary,
+                height: 1.35,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _termExplanation({
+    required IconData icon,
+    required String term,
+    required String explanation,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: AppTheme.softSage,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Icon(icon, size: 15, color: AppTheme.forestGreen),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  term,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.inkPrimary,
+                  ),
+                ),
+                const SizedBox(height: 1),
+                Text(
+                  explanation,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.inkSecondary,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

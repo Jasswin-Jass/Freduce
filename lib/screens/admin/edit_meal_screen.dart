@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../models/meal_edit_data.dart';
 import '../../providers/menu_provider.dart';
@@ -171,12 +172,12 @@ class _EditMealScreenState extends ConsumerState<EditMealScreen> {
           const SnackBar(
             content: Row(
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
+                Icon(Icons.check_circle_rounded, color: Colors.white),
                 SizedBox(width: 8),
-                Text('✓ Meal updated successfully'),
+                Text('Meal updated successfully'),
               ],
             ),
-            backgroundColor: Color(0xFF15803D),
+            backgroundColor: AppTheme.forestGreen,
           ),
         );
         Navigator.pop(context);
@@ -246,9 +247,9 @@ class _EditMealScreenState extends ConsumerState<EditMealScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Meal completed • Post-meal waste has already been recorded. The menu is locked to maintain historical integrity.',
+                              'Meal finished • Waste has already been saved, so this menu is locked.',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: Colors.blueGrey.shade900,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -274,9 +275,9 @@ class _EditMealScreenState extends ConsumerState<EditMealScreen> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Past meal • This meal date has already passed. The menu is in read-only mode.',
+                              'Past meal • This date has passed, so you can view it but not edit it.',
                               style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 14,
                                 color: Colors.orange.shade900,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -293,14 +294,22 @@ class _EditMealScreenState extends ConsumerState<EditMealScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
+                      color: AppTheme.forestGreen,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Row(
                       children: [
-                        Text(
-                          meal.displayIcon,
-                          style: const TextStyle(fontSize: 28),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            meal.iconData,
+                            color: Colors.white,
+                            size: 26,
+                          ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -310,10 +319,10 @@ class _EditMealScreenState extends ConsumerState<EditMealScreen> {
                               Text(
                                 '${meal.displayName.toUpperCase()} • ${meal.mealDate}',
                                 style: const TextStyle(
-                                  color: Color(0xFF38BDF8),
-                                  fontSize: 13,
+                                  color: AppTheme.amberGold,
+                                  fontSize: 13.5,
                                   fontWeight: FontWeight.bold,
-                                  letterSpacing: 1.0,
+                                  letterSpacing: 0.8,
                                 ),
                               ),
                               const SizedBox(height: 2),
@@ -323,7 +332,7 @@ class _EditMealScreenState extends ConsumerState<EditMealScreen> {
                                     : 'Menu',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 17,
+                                  fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),

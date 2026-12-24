@@ -39,9 +39,9 @@ class CourseYearFilterWidget extends StatelessWidget {
                 ),
                 SizedBox(width: 6),
                 Text(
-                  'Filter by Department & Year',
+                  'Filter by Course & Year',
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 16,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF0F172A),
                   ),
@@ -82,7 +82,7 @@ class CourseYearFilterWidget extends StatelessWidget {
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => Text(
                     'Error loading courses',
-                    style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+                    style: TextStyle(color: Colors.red.shade700, fontSize: 14),
                   ),
                 );
 
@@ -112,7 +112,7 @@ class CourseYearFilterWidget extends StatelessWidget {
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => Text(
                     'Error loading years',
-                    style: TextStyle(color: Colors.red.shade700, fontSize: 13),
+                    style: TextStyle(color: Colors.red.shade700, fontSize: 14),
                   ),
                 );
 

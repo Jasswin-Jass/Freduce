@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import require_admin
+from app.core.deps import require_admin, require_hostel_id
 from app.database import get_db
 from app.ml.predictor import predictor
 from app.ml.train import train_and_benchmark
@@ -29,8 +29,9 @@ async def get_meal_food_predictions(
     db: AsyncSession = Depends(get_db),
 ):
     """Legacy-compatible flat list of per-dish predictions for MealDetailScreen."""
+    hostel_id = require_hostel_id(admin)
     meal = await db.get(Meal, meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
     forecast = await compute_meal_forecast(
         db, meal, safety_blend=safety_blend, persist_snapshot=True
@@ -46,8 +47,9 @@ async def get_full_meal_forecast(
     db: AsyncSession = Depends(get_db),
 ):
     """Rich two-stage ML forecast: meal attendance + quantile p85 + dish portions + factors."""
+    hostel_id = require_hostel_id(admin)
     meal = await db.get(Meal, meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
     return await compute_meal_forecast(
         db, meal, safety_blend=safety_blend, persist_snapshot=True
@@ -156,11 +158,14 @@ async def get_ml_metrics(
             detail="ML model has not been trained yet. Call POST /api/ml/retrain first.",
         )
 
-    # Also compute live DB prediction error stats if snapshots & logs exist
+    # Also compute live DB prediction error stats scoped strictly to this hostel
+    hostel_id = require_hostel_id(admin)
     att_res = await db.execute(
         select(PredictionSnapshot.expected_attendance, WasteLog.actual_attendance_count)
         .join(WasteLog, WasteLog.meal_id == PredictionSnapshot.meal_id)
+        .join(Meal, Meal.id == WasteLog.meal_id)
         .where(
+            Meal.hostel_id == hostel_id,
             PredictionSnapshot.food_item_id.is_(None),
             WasteLog.actual_attendance_count.is_not(None),
         )
@@ -175,12 +180,13 @@ async def get_ml_metrics(
     dish_res = await db.execute(
         select(PredictionSnapshot.expected_demand, WasteLogItem.served_portions)
         .join(WasteLog, WasteLog.meal_id == PredictionSnapshot.meal_id)
+        .join(Meal, Meal.id == WasteLog.meal_id)
         .join(
             WasteLogItem,
             (WasteLogItem.waste_log_id == WasteLog.id)
             & (WasteLogItem.food_item_id == PredictionSnapshot.food_item_id),
         )
-        .where(PredictionSnapshot.food_item_id.is_not(None))
+        .where(Meal.hostel_id == hostel_id, PredictionSnapshot.food_item_id.is_not(None))
     )
     dish_pairs = list(dish_res.all())
     live_dish_mae = (

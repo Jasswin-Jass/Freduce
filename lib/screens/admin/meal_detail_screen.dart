@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../models/course.dart';
 import '../../models/study_year.dart';
@@ -138,33 +139,43 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                meal.displayIcon,
-                                style: const TextStyle(fontSize: 28),
+                              Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.softSage,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  meal.iconData,
+                                  size: 26,
+                                  color: AppTheme.forestGreen,
+                                ),
                               ),
                               const SizedBox(width: 12),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    meal.displayName,
-                                    style: const TextStyle(
-                                      fontSize: 20,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFF0F172A),
-                                    ),
-                                  ),
-                                  if (meal.menuName.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
                                     Text(
-                                      meal.menuName,
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.grey.shade600,
+                                      meal.displayName,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.inkPrimary,
                                       ),
                                     ),
+                                    if (meal.menuName.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        meal.menuName,
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          color: AppTheme.inkSecondary,
+                                        ),
+                                      ),
+                                    ],
                                   ],
-                                ],
+                                ),
                               ),
                             ],
                           ),
@@ -230,10 +241,10 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                         const Text(
                           'FOOD DEMAND',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 13.5,
                             fontWeight: FontWeight.bold,
-                            letterSpacing: 0.8,
-                            color: Color(0xFF64748B),
+                            letterSpacing: 0.7,
+                            color: AppTheme.inkSecondary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -278,7 +289,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                         Text(
                           _isFiltered ? 'Filtered' : 'Overall',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: _isFiltered
                                 ? const Color(0xFF1D4ED8)
@@ -304,20 +315,20 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
 
               // Section 2: Explainable Food Preparation Recommendation
               const Text(
-                'PREPARATION RECOMMENDATION',
+                'SUGGESTED COOKING AMOUNT',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.bold,
-                  letterSpacing: 0.8,
-                  color: Color(0xFF64748B),
+                  letterSpacing: 0.7,
+                  color: AppTheme.inkSecondary,
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Explainable food quantity recommendation based on total student demand and historical attendance adjustment.',
+              const Text(
+                'Suggested amount to cook based on student responses and past turnout.',
                 style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
+                  fontSize: 14,
+                  color: AppTheme.inkSecondary,
                 ),
               ),
               const SizedBox(height: 14),
@@ -335,41 +346,41 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                   const Text(
                     'MEAL WASTE RECORD',
                     style: TextStyle(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.bold,
-                      letterSpacing: 0.8,
-                      color: Color(0xFF64748B),
+                      letterSpacing: 0.7,
+                      color: AppTheme.inkSecondary,
                     ),
                   ),
                   wasteLogAsync.when(
                     data: (log) => log != null
                         ? Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
+                              horizontal: 9,
+                              vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF0FDF4),
-                              borderRadius: BorderRadius.circular(6),
+                              color: AppTheme.softSage,
+                              borderRadius: BorderRadius.circular(8),
                               border: Border.all(
-                                color: const Color(0xFF86EFAC),
+                                color: AppTheme.sageGreen.withValues(alpha: 0.5),
                               ),
                             ),
                             child: const Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(
-                                  Icons.check_circle,
-                                  size: 12,
-                                  color: Color(0xFF15803D),
+                                  Icons.check_circle_rounded,
+                                  size: 14,
+                                  color: AppTheme.forestGreen,
                                 ),
                                 SizedBox(width: 4),
                                 Text(
-                                  'Recorded',
+                                  'Saved',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF15803D),
+                                    color: AppTheme.forestGreen,
                                   ),
                                 ),
                               ],
@@ -403,26 +414,43 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 4,
                     children: [
                       Text(
-                        'Prepared: ${log.preparedPortions.toInt()}  |  Served: ${log.servedPortions.toInt()}  |  Wasted: ${log.wastedPortions.toInt()}',
+                        'Prepared: ${log.preparedPortions.toInt()}',
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: 14.5,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF0F172A),
+                          color: AppTheme.inkPrimary,
+                        ),
+                      ),
+                      Text(
+                        'Served: ${log.servedPortions.toInt()}',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.forestGreen,
+                        ),
+                      ),
+                      Text(
+                        'Wasted: ${log.wastedPortions.toInt()}',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.terracotta,
                         ),
                       ),
                     ],
                   ),
                   if (log.actualAttendanceCount != null) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Text(
                       'Actual Attendance: ${log.actualAttendanceCount} students',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey.shade700,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppTheme.inkSecondary,
                       ),
                     ),
                   ],
@@ -751,16 +779,16 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                         child: Text(
                           forecast.calendarContext.toUpperCase(),
                           style: const TextStyle(
-                            color: Color(0xFFD49E3B),
-                            fontSize: 11,
+                            color: AppTheme.amberGold,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w800,
-                            letterSpacing: 0.8,
+                            letterSpacing: 0.7,
                           ),
                         ),
                       ),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 3),
+                            horizontal: 9, vertical: 4),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(10),
@@ -769,7 +797,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                           '${forecast.predictionMode.toUpperCase()} • ${(forecast.confidenceScore * 100).round()}%',
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 11,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -787,22 +815,22 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                               '${forecast.totalEnrolledStudents}',
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 24,
+                                fontSize: 25,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                             Text(
                               'Enrolled',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.78),
-                                fontSize: 12,
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontSize: 13.5,
                               ),
                             ),
                           ],
                         ),
                       ),
                       const Icon(Icons.arrow_forward_rounded,
-                          color: Color(0xFFD49E3B)),
+                          color: AppTheme.amberGold),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -812,15 +840,15 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                               '${forecast.expectedAttendance}',
                               style: const TextStyle(
                                 color: Color(0xFF9EE6A7),
-                                fontSize: 28,
+                                fontSize: 29,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
                             Text(
-                              'Expected (p85: ${forecast.expectedAttendanceP85})',
+                              'Expected (Busy-day buffer: ${forecast.expectedAttendanceP85})',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.85),
-                                fontSize: 11,
+                                color: Colors.white.withValues(alpha: 0.88),
+                                fontSize: 12.5,
                               ),
                             ),
                           ],
@@ -832,12 +860,12 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
                     const Divider(color: Colors.white24, height: 18),
                     ...forecast.explanationFactors.take(3).map(
                           (f) => Padding(
-                            padding: const EdgeInsets.only(bottom: 2),
+                            padding: const EdgeInsets.only(bottom: 4),
                             child: Text(
                               '• $f',
                               style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.88),
-                                fontSize: 12,
+                                color: Colors.white.withValues(alpha: 0.9),
+                                fontSize: 13.5,
                               ),
                             ),
                           ),
@@ -860,7 +888,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       loading: () => const Padding(
         padding: EdgeInsets.symmetric(vertical: 36.0),
         child: LoadingView(
-            message: 'Running two-stage ML demand forecast...'),
+            message: 'Calculating food demand forecast...'),
       ),
       error: (err, _) => Center(
         child: Padding(

@@ -4,7 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.deps import get_current_user, require_admin
+from app.core.deps import get_current_user, require_admin, require_hostel_id
 from app.core.timezone import ensure_utc, today_ist
 from app.database import get_db
 from app.models.entities import FoodItem, FoodResponse, Meal, MealItem, User, WasteLog
@@ -44,6 +44,7 @@ def serialize_meal(meal: Meal) -> MealOut:
     ]
     return MealOut(
         id=meal.id,
+        hostel_id=meal.hostel_id,
         meal_date=meal.meal_date.isoformat(),
         meal_type=meal.meal_type,
         menu_name=meal.menu_name,
@@ -61,10 +62,11 @@ async def get_today_meals(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(user)
     target_date = meal_date or today_ist()
     res = await db.execute(
         select(Meal)
-        .where(Meal.meal_date == target_date)
+        .where(Meal.hostel_id == hostel_id, Meal.meal_date == target_date)
         .order_by(Meal.created_at.asc(), Meal.id.asc())
     )
     return [serialize_meal(m) for m in res.scalars().all()]
@@ -77,8 +79,9 @@ async def get_upcoming_meals(
     db: AsyncSession = Depends(get_db),
 ):
     # Strictly honors Asia/Kolkata AND actually applies `days` filter!
+    hostel_id = require_hostel_id(user)
     start_date = today_ist()
-    stmt = select(Meal).where(Meal.meal_date >= start_date)
+    stmt = select(Meal).where(Meal.hostel_id == hostel_id, Meal.meal_date >= start_date)
     if days is not None:
         end_date = start_date + timedelta(days=days - 1)
         stmt = stmt.where(Meal.meal_date <= end_date)
@@ -95,7 +98,9 @@ async def check_duplicate_meal(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     stmt = select(Meal.id).where(
+        Meal.hostel_id == hostel_id,
         Meal.meal_date == meal_date,
         Meal.meal_type == meal_type.lower(),
     )
@@ -111,8 +116,9 @@ async def get_meal_detail(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(user)
     meal = await db.get(Meal, meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
     return serialize_meal(meal)
 
@@ -123,8 +129,9 @@ async def get_meal_edit_data(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     meal = await db.get(Meal, meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
 
     waste_res = await db.execute(select(WasteLog.id).where(WasteLog.meal_id == meal_id))
@@ -167,8 +174,10 @@ async def create_meal(
     db: AsyncSession = Depends(get_db),
 ):
     """Atomic single-transaction meal + meal_items creation (fixes non-atomic client writes)."""
+    hostel_id = require_hostel_id(admin)
     dup = await db.execute(
         select(Meal.id).where(
+            Meal.hostel_id == hostel_id,
             Meal.meal_date == payload.meal_date,
             Meal.meal_type == payload.meal_type.lower(),
         )
@@ -176,11 +185,12 @@ async def create_meal(
     if dup.scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=409,
-            detail=f"A {payload.meal_type} meal already exists for {payload.meal_date.isoformat()}.",
+            detail=f"A {payload.meal_type} meal already exists for {payload.meal_date.isoformat()} in your hostel.",
         )
 
     avg_grams = round(sum(i.portion_grams for i in payload.items) / len(payload.items))
     meal = Meal(
+        hostel_id=hostel_id,
         meal_date=payload.meal_date,
         meal_type=payload.meal_type.lower(),
         menu_name=payload.menu_name.strip(),
@@ -221,8 +231,9 @@ async def update_meal(
     admin: User = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    hostel_id = require_hostel_id(admin)
     meal = await db.get(Meal, meal_id)
-    if meal is None:
+    if meal is None or meal.hostel_id != hostel_id:
         raise HTTPException(status_code=404, detail="Meal not found.")
 
     if meal.waste_log is not None:

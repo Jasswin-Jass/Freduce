@@ -35,6 +35,7 @@ class AuthService {
     required String rollNumber,
     required int courseId,
     required int studyYearId,
+    int? hostelId,
   }) async {
     final data = await _api.post(
       '/auth/register',
@@ -46,6 +47,41 @@ class AuthService {
         'roll_number': rollNumber.trim().toUpperCase(),
         'course_id': courseId,
         'study_year_id': studyYearId,
+        if (hostelId != null) 'hostel_id': hostelId,
+      },
+    ) as Map<String, dynamic>;
+
+    final userJson = data['user'] as Map<String, dynamic>;
+    await _storage.saveSession(
+      accessToken: data['access_token'] as String,
+      refreshToken: data['refresh_token'] as String,
+      userJson: userJson,
+    );
+    return Profile.fromJson(userJson);
+  }
+
+  Future<Profile> registerHostel({
+    required String collegeName,
+    required String hostelName,
+    required String hostelCode,
+    required int totalEnrolledStudents,
+    required double defaultSafetyMarginPct,
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    final data = await _api.post(
+      '/auth/register-hostel',
+      auth: false,
+      body: {
+        'college_name': collegeName.trim(),
+        'hostel_name': hostelName.trim(),
+        'hostel_code': hostelCode.trim().toUpperCase(),
+        'total_enrolled_students': totalEnrolledStudents,
+        'default_safety_margin_pct': defaultSafetyMarginPct,
+        'full_name': fullName.trim(),
+        'email': email.trim(),
+        'password': password,
       },
     ) as Map<String, dynamic>;
 
@@ -61,6 +97,7 @@ class AuthService {
   Future<Profile> signIn({
     required String email,
     required String password,
+    String? expectedRole,
   }) async {
     final data = await _api.post(
       '/auth/login',
@@ -68,6 +105,8 @@ class AuthService {
       body: {
         'email': email.trim(),
         'password': password,
+        if (expectedRole != null && expectedRole.isNotEmpty)
+          'expected_role': expectedRole,
       },
     ) as Map<String, dynamic>;
 

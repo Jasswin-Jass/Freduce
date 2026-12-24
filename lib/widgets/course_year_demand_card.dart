@@ -41,7 +41,7 @@ class CourseYearDemandCard extends StatelessWidget {
                   child: Text(
                     demand.foodName,
                     style: const TextStyle(
-                      fontSize: 18,
+                      fontSize: 19,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF0F172A),
                     ),
@@ -50,7 +50,7 @@ class CourseYearDemandCard extends StatelessWidget {
                 if (showScopeBadge && scopeLabel.isNotEmpty)
                   Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
                       color: Colors.blue.shade50,
                       borderRadius: BorderRadius.circular(6),
@@ -59,7 +59,7 @@ class CourseYearDemandCard extends StatelessWidget {
                     child: Text(
                       scopeLabel,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Colors.blue.shade800,
                       ),
@@ -88,16 +88,19 @@ class CourseYearDemandCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.thumb_up_alt_rounded,
-                              size: 14,
+                              size: 15,
                               color: Color(0xFF15803D),
                             ),
                             SizedBox(width: 4),
-                            Text(
-                              'Want',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF15803D),
+                            Flexible(
+                              child: Text(
+                                'Want',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF15803D),
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -133,16 +136,19 @@ class CourseYearDemandCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.thumb_down_alt_rounded,
-                              size: 14,
+                              size: 15,
                               color: Color(0xFFB91C1C),
                             ),
                             SizedBox(width: 4),
-                            Text(
-                              "Don't Want",
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFB91C1C),
+                            Flexible(
+                              child: Text(
+                                "Don't Want",
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFB91C1C),
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -178,16 +184,19 @@ class CourseYearDemandCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.people_alt_rounded,
-                              size: 14,
+                              size: 15,
                               color: Color(0xFF475569),
                             ),
                             SizedBox(width: 4),
-                            Text(
-                              'Total',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF475569),
+                            Flexible(
+                              child: Text(
+                                'Total',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF475569),
+                                ),
+                                overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           ],
@@ -240,7 +249,7 @@ class CourseYearDemandCard extends StatelessWidget {
                   Text(
                     '${(wantRatio * 100).toStringAsFixed(0)}% Want',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFF15803D),
                     ),
@@ -248,7 +257,7 @@ class CourseYearDemandCard extends StatelessWidget {
                   Text(
                     '${((1 - wantRatio) * 100).toStringAsFixed(0)}% Don\'t Want',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: Color(0xFFB91C1C),
                     ),

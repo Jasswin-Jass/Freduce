@@ -1,5 +1,6 @@
 import '../core/network/api_client.dart';
 import '../models/course.dart';
+import '../models/hostel.dart';
 import '../models/profile.dart';
 import '../models/study_year.dart';
 
@@ -12,6 +13,13 @@ class ProfileService {
     final data = await _api.get('/auth/me');
     if (data == null) return null;
     return Profile.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<List<Hostel>> getHostels() async {
+    final data = await _api.get('/hostels', auth: false) as List<dynamic>;
+    return data
+        .map((json) => Hostel.fromJson(json as Map<String, dynamic>))
+        .toList();
   }
 
   Future<List<Course>> getCourses() async {

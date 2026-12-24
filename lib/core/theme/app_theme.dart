@@ -39,9 +39,79 @@ class AppTheme {
       error: terracotta,
     );
 
+    final textTheme = const TextTheme(
+      headlineLarge: TextStyle(
+        color: inkPrimary,
+        fontSize: 28,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.4,
+      ),
+      headlineMedium: TextStyle(
+        color: inkPrimary,
+        fontSize: 24,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.3,
+      ),
+      headlineSmall: TextStyle(
+        color: inkPrimary,
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+      ),
+      titleLarge: TextStyle(
+        color: inkPrimary,
+        fontSize: 22,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.2,
+      ),
+      titleMedium: TextStyle(
+        color: inkPrimary,
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+      ),
+      titleSmall: TextStyle(
+        color: inkPrimary,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+      ),
+      bodyLarge: TextStyle(
+        color: inkPrimary,
+        fontSize: 16,
+        fontWeight: FontWeight.w400,
+        height: 1.4,
+      ),
+      bodyMedium: TextStyle(
+        color: inkPrimary,
+        fontSize: 15,
+        fontWeight: FontWeight.w400,
+        height: 1.4,
+      ),
+      bodySmall: TextStyle(
+        color: inkSecondary,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w400,
+        height: 1.35,
+      ),
+      labelLarge: TextStyle(
+        color: inkPrimary,
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+      ),
+      labelMedium: TextStyle(
+        color: inkSecondary,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w600,
+      ),
+      labelSmall: TextStyle(
+        color: inkSecondary,
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      textTheme: textTheme,
       scaffoldBackgroundColor: warmCream,
       appBarTheme: const AppBarTheme(
         backgroundColor: warmCream,
@@ -51,7 +121,7 @@ class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: forestGreen,
-          fontSize: 20,
+          fontSize: 21,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
         ),
@@ -86,7 +156,8 @@ class AppTheme {
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: terracotta, width: 1.5),
         ),
-        labelStyle: const TextStyle(color: inkSecondary),
+        labelStyle: const TextStyle(color: inkSecondary, fontSize: 15),
+        hintStyle: const TextStyle(color: inkSecondary, fontSize: 14.5),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
@@ -110,7 +181,10 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -130,7 +204,11 @@ class AppTheme {
       chipTheme: ChipThemeData(
         backgroundColor: softSage,
         selectedColor: forestGreen,
-        labelStyle: const TextStyle(color: forestGreen, fontWeight: FontWeight.w600),
+        labelStyle: const TextStyle(
+          color: forestGreen,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       ),
     );

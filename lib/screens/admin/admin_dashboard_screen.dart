@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/meal_provider.dart';
@@ -95,9 +96,17 @@ class AdminDashboardScreen extends ConsumerWidget {
                   final adminName = (profile?.fullName.isNotEmpty == true)
                       ? profile!.fullName
                       : 'Canteen Staff';
+                  final hostelName = profile?.hostelName?.trim() ?? '';
+                  final collegeName = profile?.collegeName?.trim() ?? '';
+                  final hostelCode = profile?.hostelCode?.trim() ?? '';
+                  final hostelParts = <String>[
+                    if (hostelName.isNotEmpty) hostelName,
+                    if (collegeName.isNotEmpty) collegeName,
+                  ];
+                  final hostelLabel = hostelParts.join(' • ');
 
                   return Card(
-                    color: const Color(0xFF1F4A33),
+                    color: AppTheme.forestGreen,
                     child: Padding(
                       padding: const EdgeInsets.all(20.0),
                       child: Column(
@@ -114,7 +123,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                                 child: const Icon(
                                   Icons.admin_panel_settings_rounded,
                                   color: Colors.white,
-                                  size: 24,
+                                  size: 26,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -126,16 +135,16 @@ class AdminDashboardScreen extends ConsumerWidget {
                                       adminName,
                                       style: const TextStyle(
                                         color: Colors.white,
-                                        fontSize: 20,
+                                        fontSize: 21,
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     const Text(
-                                      'FReduce Staff / Kitchen Admin',
+                                      'Hostel / Kitchen Admin',
                                       style: TextStyle(
-                                        color: Color(0xFFD49E3B),
-                                        fontSize: 13,
+                                        color: AppTheme.amberGold,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -144,11 +153,47 @@ class AdminDashboardScreen extends ConsumerWidget {
                               ),
                             ],
                           ),
-                          const SizedBox(height: 14),
+                          if (hostelLabel.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.apartment_rounded,
+                                    color: AppTheme.amberGold,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      hostelCode.isNotEmpty
+                                          ? '$hostelLabel ($hostelCode)'
+                                          : hostelLabel,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
-                              vertical: 5,
+                              vertical: 6,
                             ),
                             decoration: BoxDecoration(
                               color: Colors.white.withValues(alpha: 0.08),
@@ -160,14 +205,14 @@ class AdminDashboardScreen extends ConsumerWidget {
                                 const Icon(
                                   Icons.calendar_today_rounded,
                                   color: Colors.white70,
-                                  size: 14,
+                                  size: 15,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
                                   _getFormattedDate(),
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 13,
+                                    fontSize: 13.5,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -180,19 +225,19 @@ class AdminDashboardScreen extends ConsumerWidget {
                   );
                 },
                 loading: () => const Card(
-                  color: Color(0xFF0F172A),
+                  color: AppTheme.forestGreen,
                   child: Padding(
                     padding: EdgeInsets.all(20.0),
                     child: LoadingView(message: 'Loading admin profile...'),
                   ),
                 ),
                 error: (err, _) => Card(
-                  color: const Color(0xFF0F172A),
+                  color: AppTheme.forestGreen,
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: Text(
-                      'Canteen Staff (Admin)\n${_getFormattedDate()}',
-                      style: const TextStyle(color: Colors.white),
+                      'Hostel / Kitchen Admin\n${_getFormattedDate()}',
+                      style: const TextStyle(color: Colors.white, fontSize: 15),
                     ),
                   ),
                 ),
@@ -270,24 +315,34 @@ class AdminDashboardScreen extends ConsumerWidget {
                             children: [
                               Row(
                                 children: [
-                                  Text(
-                                    meal.displayIcon,
-                                    style: const TextStyle(fontSize: 24),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    meal.displayName,
-                                    style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
+                                  Container(
+                                    padding: const EdgeInsets.all(8),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.softSage,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Icon(
+                                      meal.iconData,
+                                      size: 22,
+                                      color: AppTheme.forestGreen,
                                     ),
                                   ),
-                                  const Spacer(),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      meal.displayName,
+                                      style: const TextStyle(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.bold,
+                                        color: AppTheme.inkPrimary,
+                                      ),
+                                    ),
+                                  ),
                                   if (meal.mealItems.isNotEmpty)
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 3,
+                                        horizontal: 9,
+                                        vertical: 4,
                                       ),
                                       decoration: BoxDecoration(
                                         color: Colors.blue.shade50,
@@ -299,7 +354,7 @@ class AdminDashboardScreen extends ConsumerWidget {
                                       child: Text(
                                         '${meal.mealItems.length} items',
                                         style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: 13,
                                           fontWeight: FontWeight.w600,
                                           color: Colors.blue.shade800,
                                         ),
@@ -312,9 +367,9 @@ class AdminDashboardScreen extends ConsumerWidget {
                                 foodSummary.isNotEmpty
                                     ? foodSummary
                                     : 'No food items listed',
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  color: Colors.grey.shade700,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  color: AppTheme.inkSecondary,
                                 ),
                               ),
                               const SizedBox(height: 16),
@@ -425,25 +480,26 @@ class AdminDashboardScreen extends ConsumerWidget {
                             Text(
                               'Menu Management',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppTheme.inkPrimary,
                               ),
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Create and edit advance menus & food items',
+                              'Create and edit upcoming menus & items',
                               style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey,
+                                fontSize: 13.5,
+                                color: AppTheme.inkSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       FilledButton.tonal(
                         onPressed: () => context.push('/admin/menu'),
-                        child: const Text('Manage Menus'),
+                        child: const Text('Manage'),
                       ),
                     ],
                   ),
@@ -495,25 +551,26 @@ class AdminDashboardScreen extends ConsumerWidget {
                             Text(
                               'Waste Analytics',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF0F172A),
+                                color: AppTheme.inkPrimary,
                               ),
                             ),
                             SizedBox(height: 2),
                             Text(
-                              '7-day waste trends and portion metrics',
+                              '7-day waste trends and portion totals',
                               style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey,
+                                fontSize: 13.5,
+                                color: AppTheme.inkSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       FilledButton.tonal(
                         onPressed: () => context.push('/admin/statistics'),
-                        child: const Text('View Statistics'),
+                        child: const Text('View Stats'),
                       ),
                     ],
                   ),
@@ -521,19 +578,19 @@ class AdminDashboardScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               const Text(
-                'ML Forecasting',
+                'Smart Demand Forecast',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFF14241B),
+                  color: AppTheme.inkPrimary,
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Two-stage Tamil Nadu demand forecasting & what-if simulator',
+              const Text(
+                'Predict student turnout and test holiday or exam scenarios',
                 style: TextStyle(
                   fontSize: 14,
-                  color: Colors.grey.shade600,
+                  color: AppTheme.inkSecondary,
                 ),
               ),
               const SizedBox(height: 12),
@@ -545,12 +602,12 @@ class AdminDashboardScreen extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFCF3E0),
+                          color: AppTheme.amberSoft,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Icon(
                           Icons.auto_graph_rounded,
-                          color: Color(0xFFD49E3B),
+                          color: AppTheme.amberGold,
                           size: 28,
                         ),
                       ),
@@ -560,27 +617,28 @@ class AdminDashboardScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Model Accuracy & Simulator',
+                              'Accuracy & What-If Simulator',
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 17,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF14241B),
+                                color: AppTheme.inkPrimary,
                               ),
                             ),
                             SizedBox(height: 2),
                             Text(
-                              'Benchmark metrics, feature drivers & holiday tests',
+                              'Compare forecast accuracy and test holiday days',
                               style: TextStyle(
-                                fontSize: 13,
-                                color: Colors.grey,
+                                fontSize: 13.5,
+                                color: AppTheme.inkSecondary,
                               ),
                             ),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       FilledButton.tonal(
                         onPressed: () => context.push('/admin/ml-insights'),
-                        child: const Text('Open ML'),
+                        child: const Text('Open'),
                       ),
                     ],
                   ),

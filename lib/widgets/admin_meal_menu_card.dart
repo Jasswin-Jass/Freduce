@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../core/theme/app_theme.dart';
 import '../models/meal.dart';
 
 class AdminMealMenuCard extends StatelessWidget {
@@ -22,52 +23,52 @@ class AdminMealMenuCard extends StatelessWidget {
     Widget statusBadge;
     if (isPast) {
       statusBadge = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
           color: Colors.grey.shade100,
-          borderRadius: BorderRadius.circular(6),
+          borderRadius: BorderRadius.circular(8),
           border: Border.all(color: Colors.grey.shade300),
         ),
         child: Text(
-          'COMPLETED',
+          'Completed',
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
             color: Colors.grey.shade700,
           ),
         ),
       );
     } else if (isClosed) {
       statusBadge = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.orange.shade50,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.orange.shade300),
+          color: AppTheme.amberSoft,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.amberGold.withValues(alpha: 0.6)),
         ),
-        child: Text(
-          'CLOSED',
+        child: const Text(
+          'Closed',
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: Colors.orange.shade800,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: Color(0xFF92400E),
           ),
         ),
       );
     } else {
       statusBadge = Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
         decoration: BoxDecoration(
-          color: Colors.green.shade50,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: Colors.green.shade300),
+          color: AppTheme.softSage,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.sageGreen.withValues(alpha: 0.5)),
         ),
-        child: Text(
-          'OPEN',
+        child: const Text(
+          'Open',
           style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.bold,
-            color: Colors.green.shade800,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.forestGreen,
           ),
         ),
       );
@@ -89,51 +90,62 @@ class AdminMealMenuCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  meal.displayIcon,
-                  style: const TextStyle(fontSize: 22),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  meal.displayName,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0F172A),
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: isPast ? Colors.grey.shade100 : AppTheme.softSage,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    meal.iconData,
+                    size: 22,
+                    color: isPast
+                        ? Colors.grey.shade600
+                        : AppTheme.forestGreen,
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    meal.displayName,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.inkPrimary,
+                    ),
+                  ),
+                ),
                 statusBadge,
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               foodSummary.isNotEmpty ? foodSummary : 'No food items added',
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey.shade800,
+              style: const TextStyle(
+                fontSize: 15,
+                color: AppTheme.inkPrimary,
                 fontWeight: FontWeight.w500,
               ),
             ),
             if (meal.mealItems.isNotEmpty) ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 6,
-                runSpacing: 4,
+                runSpacing: 6,
                 children: meal.mealItems.map((item) {
                   final name = item.foodItem?.name ?? 'Item';
                   return Container(
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(4),
+                      color: AppTheme.warmCream,
+                      borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
                       '$name (${item.portionGrams}g)',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: Colors.grey.shade700,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.inkSecondary,
                       ),
                     ),
                   );
@@ -146,20 +158,22 @@ class AdminMealMenuCard extends StatelessWidget {
                 children: [
                   Icon(
                     Icons.timer_outlined,
-                    size: 14,
+                    size: 16,
                     color: isClosed
-                        ? Colors.grey.shade500
-                        : const Color(0xFFB45309),
+                        ? Colors.grey.shade600
+                        : const Color(0xFF92400E),
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Deadline: ${meal.formatDeadlineKolkata()}',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: isClosed
-                          ? Colors.grey.shade500
-                          : const Color(0xFFB45309),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Deadline: ${meal.formatDeadlineKolkata()}',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                        color: isClosed
+                            ? Colors.grey.shade600
+                            : const Color(0xFF92400E),
+                      ),
                     ),
                   ),
                 ],
@@ -173,7 +187,7 @@ class AdminMealMenuCard extends StatelessWidget {
                     onPressed: () {
                       context.push('/admin/menu/${meal.id}/edit');
                     },
-                    icon: const Icon(Icons.edit_outlined, size: 16),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
                     label: Text(isPast ? 'View Menu' : 'Edit Menu'),
                   ),
                 ),
@@ -183,7 +197,7 @@ class AdminMealMenuCard extends StatelessWidget {
                     onPressed: () {
                       context.push('/admin/meal/${meal.id}');
                     },
-                    icon: const Icon(Icons.analytics_outlined, size: 16),
+                    icon: const Icon(Icons.analytics_outlined, size: 18),
                     label: const Text('View Demand'),
                   ),
                 ),

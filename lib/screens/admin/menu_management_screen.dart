@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../models/meal.dart';
 import '../../providers/menu_provider.dart';
@@ -93,7 +94,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
         },
         icon: const Icon(Icons.add_rounded),
         label: const Text('Create Meal'),
-        backgroundColor: const Color(0xFF15803D),
+        backgroundColor: AppTheme.forestGreen,
         foregroundColor: Colors.white,
       ),
       body: RefreshIndicator(
@@ -147,10 +148,10 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Schedule menus, configure food portions, and response deadlines.',
+                'Schedule menus, food portions, and response deadlines.',
                 style: TextStyle(
-                  fontSize: 13,
-                  color: Colors.grey.shade600,
+                  fontSize: 14,
+                  color: Colors.grey.shade700,
                 ),
               ),
               const SizedBox(height: 16),
@@ -226,7 +227,7 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
-                                color: const Color(0xFF0F172A),
+                                color: AppTheme.forestGreen,
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
@@ -234,8 +235,8 @@ class _MenuManagementScreenState extends ConsumerState<MenuManagementScreen> {
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                  letterSpacing: 0.8,
+                                  fontSize: 13.5,
+                                  letterSpacing: 0.6,
                                 ),
                               ),
                             ),

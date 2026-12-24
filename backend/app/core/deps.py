@@ -53,3 +53,12 @@ async def require_student(user: User = Depends(get_current_user)) -> User:
             detail="Student account required for this action.",
         )
     return user
+
+
+def require_hostel_id(user: User) -> int:
+    if user.hostel_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your account is not assigned to a hostel. Please contact your hostel administrator.",
+        )
+    return user.hostel_id

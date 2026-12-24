@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'meal_item.dart';
 
 class Meal {
@@ -84,18 +85,20 @@ class Meal {
     }
   }
 
-  String get displayIcon {
+  static IconData iconForType(String mealType) {
     switch (mealType.toLowerCase()) {
       case 'breakfast':
-        return '🍳';
+        return Icons.free_breakfast_rounded;
       case 'lunch':
-        return '🍛';
+        return Icons.lunch_dining_rounded;
       case 'dinner':
-        return '🌙';
+        return Icons.dinner_dining_rounded;
       default:
-        return '🍽️';
+        return Icons.restaurant_rounded;
     }
   }
+
+  IconData get iconData => iconForType(mealType);
 
   factory Meal.fromJson(Map<String, dynamic> json) {
     List<MealItem> items = [];

@@ -11,7 +11,7 @@ from app.models.entities import (
     AcademicCalendarEvent,
     FoodItem,
     FoodResponse,
-    HostelSetting,
+    Hostel,
     Meal,
     MealItem,
     PredictionSnapshot,
@@ -21,21 +21,28 @@ from app.models.entities import (
 from app.schemas.prediction import FoodPredictionOut, MealForecastOut
 
 
-async def get_hostel_settings(db: AsyncSession) -> HostelSetting:
-    res = await db.execute(select(HostelSetting).where(HostelSetting.id == 1))
-    setting = res.scalar_one_or_none()
-    if setting is None:
-        setting = HostelSetting(
-            id=1,
-            hostel_name="FReduce Hostel",
+async def get_hostel_settings(db: AsyncSession, hostel_id: int | None = None) -> Hostel:
+    if hostel_id is not None:
+        hostel = await db.get(Hostel, hostel_id)
+        if hostel is not None:
+            return hostel
+        raise LookupError(f"Hostel id={hostel_id} not found.")
+
+    res = await db.execute(select(Hostel).order_by(Hostel.id.asc()).limit(1))
+    hostel = res.scalar_one_or_none()
+    if hostel is None:
+        hostel = Hostel(
+            college_name="FReduce Engineering College",
+            hostel_name="Block A - Men's Hostel",
+            hostel_code="BLK-A",
             total_enrolled_students=800,
             default_safety_margin_pct=0.05,
             timezone="Asia/Kolkata",
         )
-        db.add(setting)
+        db.add(hostel)
         await db.commit()
-        await db.refresh(setting)
-    return setting
+        await db.refresh(hostel)
+    return hostel
 
 
 async def _get_calendar_flags(db: AsyncSession, meal_date) -> tuple[bool, bool, bool, bool, bool, str]:
@@ -79,10 +86,10 @@ async def _get_calendar_flags(db: AsyncSession, meal_date) -> tuple[bool, bool, 
 
 
 async def _get_rolling_meal_rates(
-    db: AsyncSession, meal_type: str, dow: int, enrolled: int
+    db: AsyncSession, hostel_id: int | None, meal_type: str, dow: int, enrolled: int
 ) -> tuple[float | None, float | None]:
     cutoff = today_ist() - timedelta(days=45)
-    res = await db.execute(
+    stmt = (
         select(Meal.meal_date, WasteLog.actual_attendance_count)
         .join(WasteLog, WasteLog.meal_id == Meal.id)
         .where(
@@ -90,9 +97,10 @@ async def _get_rolling_meal_rates(
             Meal.meal_date >= cutoff,
             WasteLog.actual_attendance_count.is_not(None),
         )
-        .order_by(Meal.meal_date.desc())
-        .limit(28)
     )
+    if hostel_id is not None:
+        stmt = stmt.where(Meal.hostel_id == hostel_id)
+    res = await db.execute(stmt.order_by(Meal.meal_date.desc()).limit(28))
     rows = res.all()
     if len(rows) < 5:
         # Use ML model priors if live DB history is still small
@@ -106,11 +114,11 @@ async def _get_rolling_meal_rates(
 
 
 async def _get_dish_history_rates(
-    db: AsyncSession, food_item_ids: list[int]
+    db: AsyncSession, hostel_id: int | None, food_item_ids: list[int]
 ) -> dict[int, tuple[float | None, float | None]]:
     if not food_item_ids:
         return {}
-    res = await db.execute(
+    stmt = (
         select(
             WasteLogItem.food_item_id,
             WasteLogItem.prepared_portions,
@@ -119,8 +127,12 @@ async def _get_dish_history_rates(
             WasteLog.actual_attendance_count,
         )
         .join(WasteLog, WasteLog.id == WasteLogItem.waste_log_id)
+        .join(Meal, Meal.id == WasteLog.meal_id)
         .where(WasteLogItem.food_item_id.in_(food_item_ids))
     )
+    if hostel_id is not None:
+        stmt = stmt.where(Meal.hostel_id == hostel_id)
+    res = await db.execute(stmt)
     buckets: dict[int, list[tuple[float, float, float, int | None]]] = {}
     for fid, prep, served, wasted, att in res.all():
         buckets.setdefault(fid, []).append((prep, served, wasted, att))
@@ -150,7 +162,7 @@ async def compute_meal_forecast(
     safety_blend: float = 0.35,
     persist_snapshot: bool = False,
 ) -> MealForecastOut:
-    setting = await get_hostel_settings(db)
+    setting = await get_hostel_settings(db, meal.hostel_id)
     enrolled = max(setting.total_enrolled_students, 1)
 
     meal_item_ids = [mi.id for mi in meal.meal_items]
@@ -185,7 +197,7 @@ async def compute_meal_forecast(
     is_monsoon = meal.meal_date.month in (10, 11, 12)
     is_special_menu = bool(meal.is_special_menu or is_special_day)
 
-    r7, r28 = await _get_rolling_meal_rates(db, meal.meal_type, dow, enrolled)
+    r7, r28 = await _get_rolling_meal_rates(db, meal.hostel_id, meal.meal_type, dow, enrolled)
 
     # IMPORTANT: When only a small pilot subset of students responds via the app
     # compared to hostel strength (e.g. demo with 25 students out of 800 enrolled),
@@ -225,7 +237,7 @@ async def compute_meal_forecast(
             f"Pilot scaling active ({declared_response_count}/{enrolled} students responded so far)"
         )
 
-    dish_hist = await _get_dish_history_rates(db, food_item_ids)
+    dish_hist = await _get_dish_history_rates(db, meal.hostel_id, food_item_ids)
     dishes_out: list[FoodPredictionOut] = []
 
     for mi in meal.meal_items:

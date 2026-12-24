@@ -3,8 +3,9 @@ import re
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
-from app.core.deps import get_current_user
+from app.core.deps import get_current_user, require_hostel_id
 from app.core.security import (
     create_access_token,
     create_refresh_token_pair,
@@ -17,9 +18,9 @@ from app.database import get_db
 from app.models.entities import (
     Course,
     FoodResponse,
+    Hostel,
     Meal,
     MealAttendanceScan,
-    MealItem,
     RefreshToken,
     StudyYear,
     User,
@@ -29,6 +30,7 @@ from app.schemas.auth import (
     LoginRequest,
     ProfileOut,
     RefreshRequest,
+    RegisterHostelRequest,
     RegisterStudentRequest,
     StudentMealHistoryEntry,
     StudentMealHistoryResponse,
@@ -36,13 +38,33 @@ from app.schemas.auth import (
 
 router = APIRouter(prefix="/auth", tags=["Auth & Student Profile"])
 
+_HOSTEL_CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9_-]{1,31}$")
+
+
+async def _load_user_with_relations(db: AsyncSession, user_id: str) -> User:
+    res = await db.execute(
+        select(User)
+        .options(
+            selectinload(User.hostel),
+            selectinload(User.course),
+            selectinload(User.study_year),
+        )
+        .where(User.id == user_id)
+    )
+    return res.scalar_one()
+
 
 def serialize_profile(user: User) -> ProfileOut:
+    hostel = user.hostel
     return ProfileOut(
         id=user.id,
         email=user.email,
         full_name=user.full_name,
         role=user.role,
+        hostel_id=user.hostel_id,
+        hostel_name=hostel.hostel_name if hostel else None,
+        college_name=hostel.college_name if hostel else None,
+        hostel_code=hostel.hostel_code if hostel else None,
         roll_number=user.roll_number,
         barcode_value=user.barcode_value or user.roll_number,
         course_id=user.course_id,
@@ -73,6 +95,64 @@ async def _issue_tokens(db: AsyncSession, user: User) -> AuthTokenResponse:
     )
 
 
+@router.post("/register-hostel", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
+async def register_hostel(
+    payload: RegisterHostelRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Atomically register a new Hostel and its dedicated staff_admin account."""
+    email = payload.email.strip().lower()
+    code = payload.hostel_code.strip().upper()
+    college_name = payload.college_name.strip()
+    hostel_name = payload.hostel_name.strip()
+    full_name = payload.full_name.strip()
+    tz = payload.timezone.strip() or "Asia/Kolkata"
+
+    if not _HOSTEL_CODE_RE.match(code):
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "Hostel code must be 2–32 characters using letters, numbers, "
+                "hyphens, or underscores (e.g. BLK-C)."
+            ),
+        )
+
+    existing_email = await db.execute(select(User.id).where(User.email == email))
+    if existing_email.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+
+    existing_code = await db.execute(select(Hostel.id).where(Hostel.hostel_code == code))
+    if existing_code.scalar_one_or_none():
+        raise HTTPException(
+            status_code=409,
+            detail=f"A hostel with code '{code}' already exists. Please choose a different code.",
+        )
+
+    hostel = Hostel(
+        college_name=college_name,
+        hostel_name=hostel_name,
+        hostel_code=code,
+        total_enrolled_students=payload.total_enrolled_students,
+        default_safety_margin_pct=payload.default_safety_margin_pct,
+        timezone=tz,
+    )
+    db.add(hostel)
+    await db.flush()
+
+    admin_user = User(
+        email=email,
+        password_hash=hash_password(payload.password),
+        full_name=full_name,
+        role="staff_admin",
+        hostel_id=hostel.id,
+        is_active=True,
+    )
+    db.add(admin_user)
+    await db.flush()
+    loaded = await _load_user_with_relations(db, admin_user.id)
+    return await _issue_tokens(db, loaded)
+
+
 @router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
 async def register_student(
     payload: RegisterStudentRequest,
@@ -81,6 +161,20 @@ async def register_student(
     email = payload.email.strip().lower()
     roll_no = payload.roll_number.strip().upper()
     barcode = (payload.barcode_value or roll_no).strip().upper()
+
+    # Validate hostel (default to first hostel if omitted for backwards compat)
+    if payload.hostel_id is not None:
+        hostel = await db.get(Hostel, payload.hostel_id)
+        if hostel is None:
+            raise HTTPException(status_code=400, detail="Selected hostel does not exist.")
+    else:
+        first_res = await db.execute(select(Hostel).order_by(Hostel.id.asc()).limit(1))
+        hostel = first_res.scalar_one_or_none()
+        if hostel is None:
+            raise HTTPException(
+                status_code=400,
+                detail="No hostel is registered yet. Please ask your hostel administrator to create one first.",
+            )
 
     # Validate course & study year dynamically against DB (fixes hardcoded regex limitation!)
     course = await db.get(Course, payload.course_id)
@@ -119,6 +213,7 @@ async def register_student(
         password_hash=hash_password(payload.password),
         full_name=payload.full_name.strip(),
         role="student",
+        hostel_id=hostel.id,
         roll_number=roll_no,
         barcode_value=barcode,
         course_id=course.id,
@@ -126,19 +221,37 @@ async def register_student(
     )
     db.add(user)
     await db.flush()
-    await db.refresh(user)
-    return await _issue_tokens(db, user)
+    loaded = await _load_user_with_relations(db, user.id)
+    return await _issue_tokens(db, loaded)
 
 
 @router.post("/login", response_model=AuthTokenResponse)
 async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     email = payload.email.strip().lower()
-    res = await db.execute(select(User).where(User.email == email))
+    res = await db.execute(
+        select(User)
+        .options(
+            selectinload(User.hostel),
+            selectinload(User.course),
+            selectinload(User.study_year),
+        )
+        .where(User.email == email)
+    )
     user = res.scalar_one_or_none()
     if user is None or not user.is_active or not verify_password(payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password. Please try again.",
+        )
+    if payload.expected_role is not None and user.role != payload.expected_role:
+        if user.role == "staff_admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This is a Hostel / Admin account. Please switch to the Hostel / Admin Login tab to sign in.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This is a Student account. Please switch to the Student Login tab to sign in.",
         )
     return await _issue_tokens(db, user)
 
@@ -154,7 +267,16 @@ async def refresh_tokens(payload: RefreshRequest, db: AsyncSession = Depends(get
             detail="Refresh token is invalid or expired. Please log in again.",
         )
 
-    user = await db.get(User, stored.user_id)
+    user_res = await db.execute(
+        select(User)
+        .options(
+            selectinload(User.hostel),
+            selectinload(User.course),
+            selectinload(User.study_year),
+        )
+        .where(User.id == stored.user_id)
+    )
+    user = user_res.scalar_one_or_none()
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Account unavailable.")
 
@@ -195,9 +317,13 @@ async def get_my_meal_history(
     db: AsyncSession = Depends(get_db),
 ):
     """Declared preferences vs barcode-verified actual attendance for this student."""
-    # Fetch recent meals
+    hostel_id = require_hostel_id(user)
+    # Fetch recent meals scoped strictly to the student's hostel
     meals_res = await db.execute(
-        select(Meal).order_by(Meal.meal_date.desc(), Meal.id.desc()).limit(max(1, min(limit, 100)))
+        select(Meal)
+        .where(Meal.hostel_id == hostel_id)
+        .order_by(Meal.meal_date.desc(), Meal.id.desc())
+        .limit(max(1, min(limit, 100)))
     )
     meals = list(meals_res.scalars().all())
     if not meals:
