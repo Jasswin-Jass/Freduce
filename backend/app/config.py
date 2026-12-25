@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     debug: bool = True
 
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/freduce"
+    db_ssl_ca_file: str | None = None
 
     jwt_secret_key: str = "dev-insecure-change-me-freduce-secret-key-minimum-32-bytes"
     jwt_algorithm: str = "HS256"

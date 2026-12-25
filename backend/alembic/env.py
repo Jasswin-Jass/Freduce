@@ -6,7 +6,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from app.config import get_settings
-from app.database import Base
+from app.database import Base, build_async_engine_config
 import app.models.entities  # noqa: F401
 
 config = context.config
@@ -14,7 +14,11 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
+normalized_db_url, db_engine_kwargs = build_async_engine_config(
+    settings.database_url,
+    ssl_ca_file=settings.db_ssl_ca_file,
+)
+config.set_main_option("sqlalchemy.url", normalized_db_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 
@@ -41,6 +45,7 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=db_engine_kwargs.get("connect_args", {}),
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)
