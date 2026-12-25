@@ -1,5 +1,6 @@
 import ssl
 from collections.abc import AsyncGenerator
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
@@ -7,13 +8,27 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.orm import DeclarativeBase
-from app.config import get_settings
+from app.config import BACKEND_DIR, get_settings
 
 settings = get_settings()
 
 
 class Base(DeclarativeBase):
     pass
+
+
+DEFAULT_SUPABASE_CA_PATH = BACKEND_DIR / "certs" / "prod-ca-2021.crt"
+
+
+def _resolve_ca_file(ca_file: str | None = None, is_supabase: bool = False) -> str | None:
+    if ca_file:
+        path = Path(ca_file)
+        if not path.is_absolute():
+            path = BACKEND_DIR / path
+        return str(path)
+    if is_supabase and DEFAULT_SUPABASE_CA_PATH.is_file():
+        return str(DEFAULT_SUPABASE_CA_PATH)
+    return None
 
 
 def _build_ssl_context(ca_file: str | None = None) -> ssl.SSLContext:
@@ -84,7 +99,8 @@ def build_async_engine_config(
     connect_args: dict = {}
 
     if needs_ssl:
-        connect_args["ssl"] = _build_ssl_context(ssl_ca_file)
+        resolved_ca = _resolve_ca_file(ssl_ca_file, is_supabase=is_supabase)
+        connect_args["ssl"] = _build_ssl_context(resolved_ca)
 
     if is_pooler:
         # Supavisor / PgBouncer transaction poolers do not support persistent prepared statements.
