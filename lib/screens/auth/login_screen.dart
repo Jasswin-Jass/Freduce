@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/error_handler.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/freduce_logo.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -74,26 +75,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   // Brand Icon & Header
                   Center(
                     child: Container(
-                      height: 82,
-                      width: 82,
                       decoration: BoxDecoration(
-                        color: AppTheme.forestGreen,
-                        shape: BoxShape.circle,
+                        borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
                             color: AppTheme.forestGreen.withValues(alpha: 0.22),
-                            blurRadius: 16,
+                            blurRadius: 18,
                             offset: const Offset(0, 6),
                           ),
                         ],
                       ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.eco_rounded,
-                          color: AppTheme.amberGold,
-                          size: 42,
-                        ),
-                      ),
+                      child: const FReduceLogo(size: 92),
                     ),
                   ),
                   const SizedBox(height: 16),

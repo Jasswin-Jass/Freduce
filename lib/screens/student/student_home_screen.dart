@@ -10,6 +10,7 @@ import '../../providers/meal_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/response_provider.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/freduce_logo.dart';
 import '../../widgets/loading_view.dart';
 import '../../widgets/meal_card.dart';
 
@@ -23,7 +24,19 @@ class StudentHomeScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('FReduce'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FReduceLogo(size: 28),
+            SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'FReduce',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.badge_outlined),

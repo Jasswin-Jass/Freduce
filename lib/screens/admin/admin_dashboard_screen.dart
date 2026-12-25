@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/meal_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/error_view.dart';
+import '../../widgets/freduce_logo.dart';
 import '../../widgets/loading_view.dart';
 
 class AdminDashboardScreen extends ConsumerWidget {
@@ -38,7 +39,19 @@ class AdminDashboardScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('FReduce Kitchen'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FReduceLogo(size: 28),
+            SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'FReduce Kitchen',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.auto_graph_rounded),
