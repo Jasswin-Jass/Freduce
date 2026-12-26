@@ -53,34 +53,6 @@ class AuthNotifier extends Notifier<AsyncValue<AuthSessionState>> {
     }
   }
 
-  Future<Profile> signUpStudent({
-    required String email,
-    required String password,
-    required String fullName,
-    required String rollNumber,
-    required int courseId,
-    required int studyYearId,
-    int? hostelId,
-  }) async {
-    state = const AsyncValue.loading();
-    try {
-      final profile = await ref.read(authServiceProvider).signUpStudent(
-            email: email,
-            password: password,
-            fullName: fullName,
-            rollNumber: rollNumber,
-            courseId: courseId,
-            studyYearId: studyYearId,
-            hostelId: hostelId,
-          );
-      state = AsyncValue.data(AuthSessionState(initialized: true, user: profile));
-      return profile;
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
-      rethrow;
-    }
-  }
-
   Future<Profile> registerHostel({
     required String collegeName,
     required String hostelName,

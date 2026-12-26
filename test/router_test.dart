@@ -65,7 +65,7 @@ void main() {
   }
 
   group('Router Authentication & Role Guard Tests (FastAPI JWT)', () {
-    testWidgets('Unauthenticated user stays on /login and can open /register', (tester) async {
+    testWidgets('Unauthenticated user stays on /login, /register redirects to /login, /register-hostel works', (tester) async {
       final router = await pumpRouter(
         tester,
         session: const AuthSessionState(initialized: true),
@@ -74,14 +74,18 @@ void main() {
 
       router.go('/register');
       await tester.pumpAndSettle();
-      expect(router.routerDelegate.currentConfiguration.uri.path, equals('/register'));
+      expect(router.routerDelegate.currentConfiguration.uri.path, equals('/login'));
+
+      router.go('/register-hostel');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, equals('/register-hostel'));
 
       router.go('/admin');
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, equals('/login'));
     });
 
-    testWidgets('Authenticated student is sent to /student and blocked from /admin', (tester) async {
+    testWidgets('Authenticated student is sent to /student and blocked from /admin and /admin/students', (tester) async {
       final router = await pumpRouter(
         tester,
         session: const AuthSessionState(initialized: true, user: studentProfile),
@@ -89,6 +93,10 @@ void main() {
       expect(router.routerDelegate.currentConfiguration.uri.path, equals('/student'));
 
       router.go('/admin');
+      await tester.pumpAndSettle();
+      expect(router.routerDelegate.currentConfiguration.uri.path, equals('/student'));
+
+      router.go('/admin/students');
       await tester.pumpAndSettle();
       expect(router.routerDelegate.currentConfiguration.uri.path, equals('/student'));
     });

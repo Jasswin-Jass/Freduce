@@ -19,21 +19,135 @@ class BarcodeScannerScreen extends ConsumerStatefulWidget {
       _BarcodeScannerScreenState();
 }
 
-class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
+class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen>
+    with WidgetsBindingObserver {
   final _barcodeController = TextEditingController();
   final _focusNode = FocusNode();
+  late final MobileScannerController _scannerController;
+
   bool _useCamera = false;
   bool _isSubmitting = false;
+  bool _cameraStarting = false;
+  String? _cameraError;
   String? _lastError;
   BarcodeScanResponse? _lastResult;
   DateTime _lastCameraScan = DateTime.fromMillisecondsSinceEpoch(0);
   String? _lastCameraCode;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _scannerController = MobileScannerController(
+      autoStart: false,
+      detectionSpeed: DetectionSpeed.normal,
+      detectionTimeoutMs: 800,
+      facing: CameraFacing.back,
+      cameraResolution: const Size(1280, 720),
+      formats: const [
+        BarcodeFormat.code128,
+        BarcodeFormat.code39,
+        BarcodeFormat.code93,
+        BarcodeFormat.ean13,
+        BarcodeFormat.ean8,
+        BarcodeFormat.upcA,
+        BarcodeFormat.upcE,
+        BarcodeFormat.codabar,
+        BarcodeFormat.itf,
+        BarcodeFormat.qrCode,
+      ],
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_useCamera) return;
+    if (state == AppLifecycleState.resumed) {
+      _startCamera();
+    } else if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      _scannerController.stop();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _scannerController.dispose();
     _barcodeController.dispose();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  String _friendlyCameraError(MobileScannerException e) {
+    switch (e.errorCode) {
+      case MobileScannerErrorCode.permissionDenied:
+        return 'Camera permission was denied. Allow Camera access for FReduce in your phone Settings, then tap Retry.';
+      case MobileScannerErrorCode.unsupported:
+        return 'Camera barcode scanning is not supported on this device. Use HID Scanner / Manual mode instead.';
+      case MobileScannerErrorCode.controllerUninitialized:
+      case MobileScannerErrorCode.controllerDisposed:
+        return 'Scanner could not start yet. Tap Retry to open the camera again.';
+      case MobileScannerErrorCode.controllerAlreadyInitialized:
+        return 'Camera is already active. Please wait a moment.';
+      case MobileScannerErrorCode.genericError:
+        final details = e.errorDetails?.message;
+        return details != null && details.isNotEmpty
+            ? 'Camera error: $details'
+            : 'Unable to open camera. Close any other app using the camera and tap Retry.';
+    }
+  }
+
+  Future<void> _startCamera() async {
+    if (_cameraStarting || !mounted) return;
+    setState(() {
+      _cameraStarting = true;
+      _cameraError = null;
+    });
+    try {
+      await _scannerController.start();
+    } on MobileScannerException catch (e) {
+      if (mounted) {
+        setState(() {
+          _cameraError = _friendlyCameraError(e);
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _cameraError = 'Could not start camera: $e';
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _cameraStarting = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _setCameraMode(bool useCamera) async {
+    if (_useCamera == useCamera) return;
+    setState(() {
+      _useCamera = useCamera;
+      _cameraError = null;
+    });
+    if (useCamera) {
+      _focusNode.unfocus();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _useCamera) {
+          _startCamera();
+        }
+      });
+    } else {
+      try {
+        await _scannerController.stop();
+      } catch (_) {}
+      if (mounted) {
+        _focusNode.requestFocus();
+      }
+    }
   }
 
   Future<void> _submitBarcode(String rawCode, String source) async {
@@ -57,6 +171,9 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
       _barcodeController.clear();
       ref.invalidate(mealAttendanceSummaryProvider(widget.mealId));
     } catch (e) {
+      if (source == 'camera') {
+        _lastCameraCode = null;
+      }
       setState(() {
         _lastError = ErrorHandler.getFriendlyErrorMessage(e);
       });
@@ -73,9 +190,11 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
   }
 
   void _onCameraDetect(BarcodeCapture capture) {
-    final barcode = capture.barcodes.firstOrNull;
-    final val = barcode?.rawValue;
-    if (val == null || val.trim().isEmpty) return;
+    if (_isSubmitting) return;
+    final val = capture.barcodes
+        .map((b) => b.rawValue?.trim())
+        .firstWhere((v) => v != null && v.isNotEmpty, orElse: () => null);
+    if (val == null) return;
 
     final now = DateTime.now();
     // Prevent rapid repeat scans of the same ID card
@@ -86,6 +205,215 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
     _lastCameraCode = val;
     _lastCameraScan = now;
     _submitBarcode(val, 'camera');
+  }
+
+  Widget _buildCameraPreview() {
+    if (_cameraError != null) {
+      return Container(
+        height: 300,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1A2421),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.videocam_off_outlined,
+              color: Colors.white70,
+              size: 40,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              _cameraError!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _startCamera,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('Retry Camera'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: SizedBox(
+        height: 300,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            MobileScanner(
+              controller: _scannerController,
+              onDetect: _onCameraDetect,
+              onDetectError: (error, _) {
+                if (mounted) {
+                  setState(() {
+                    _lastError = 'Barcode scan error: $error';
+                  });
+                }
+              },
+              placeholderBuilder: (context, child) => const ColoredBox(
+                color: Color(0xFF1A2421),
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircularProgressIndicator(color: Colors.white),
+                      SizedBox(height: 10),
+                      Text(
+                        'Starting camera...',
+                        style: TextStyle(color: Colors.white70, fontSize: 14),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              errorBuilder: (context, error, child) => ColoredBox(
+                color: const Color(0xFF1A2421),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: Colors.white70,
+                        size: 36,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        _friendlyCameraError(error),
+                        textAlign: TextAlign.center,
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 14),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: _startCamera,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: const Text('Retry Camera'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Horizontal guide box tailored for 1D college ID barcodes
+            IgnorePointer(
+              child: Center(
+                child: Container(
+                  width: 260,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppTheme.amberGold,
+                      width: 2.5,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            // Camera controls (torch & camera switch)
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ValueListenableBuilder<MobileScannerState>(
+                    valueListenable: _scannerController,
+                    builder: (context, state, _) {
+                      final torchOn = state.torchState == TorchState.on;
+                      return IconButton.filledTonal(
+                        tooltip: torchOn ? 'Turn Flash Off' : 'Turn Flash On',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black54,
+                          foregroundColor:
+                              torchOn ? AppTheme.amberGold : Colors.white,
+                        ),
+                        icon: Icon(
+                          torchOn
+                              ? Icons.flash_on_rounded
+                              : Icons.flash_off_rounded,
+                        ),
+                        onPressed: state.isRunning
+                            ? () => _scannerController.toggleTorch()
+                            : null,
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton.filledTonal(
+                    tooltip: 'Switch Camera',
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black54,
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(Icons.cameraswitch_outlined),
+                    onPressed: () => _scannerController.switchCamera(),
+                  ),
+                ],
+              ),
+            ),
+            if (_isSubmitting)
+              Positioned(
+                top: 12,
+                left: 12,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.black87,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                      SizedBox(width: 8),
+                      Text(
+                        'Checking ID...',
+                        style: TextStyle(color: Colors.white, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: Container(
+                width: double.infinity,
+                color: Colors.black54,
+                padding: const EdgeInsets.all(8),
+                child: const Text(
+                  'Hold the ID barcode flat inside the yellow box',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 13.5),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -102,11 +430,7 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
             icon: Icon(
               _useCamera ? Icons.keyboard_alt_outlined : Icons.camera_alt_outlined,
             ),
-            onPressed: () {
-              setState(() {
-                _useCamera = !_useCamera;
-              });
-            },
+            onPressed: () => _setCameraMode(!_useCamera),
           ),
         ],
       ),
@@ -186,35 +510,12 @@ class _BarcodeScannerScreenState extends ConsumerState<BarcodeScannerScreen> {
                 ),
               ],
               selected: {_useCamera},
-              onSelectionChanged: (s) => setState(() => _useCamera = s.first),
+              onSelectionChanged: (s) => _setCameraMode(s.first),
             ),
             const SizedBox(height: 14),
 
             if (_useCamera)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: SizedBox(
-                  height: 240,
-                  child: Stack(
-                    children: [
-                      MobileScanner(onDetect: _onCameraDetect),
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Container(
-                          width: double.infinity,
-                          color: Colors.black54,
-                          padding: const EdgeInsets.all(8),
-                          child: const Text(
-                            'Align the college ID card barcode inside the frame',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.white, fontSize: 13.5),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              )
+              _buildCameraPreview()
             else
               Card(
                 child: Padding(

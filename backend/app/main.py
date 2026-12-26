@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import get_settings
 from app.ml.predictor import predictor
-from app.routers import attendance, auth, meals, predictions, reference, responses, waste
+from app.routers import attendance, auth, meals, predictions, reference, responses, students, waste
 
 settings = get_settings()
 
@@ -78,6 +78,7 @@ async def health_check():
 
 API_PREFIX = "/api"
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(students.router, prefix=API_PREFIX)
 app.include_router(reference.router, prefix=API_PREFIX)
 app.include_router(meals.router, prefix=API_PREFIX)
 app.include_router(responses.router, prefix=API_PREFIX)

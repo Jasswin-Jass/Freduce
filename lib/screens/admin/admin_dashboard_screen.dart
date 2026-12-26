@@ -54,6 +54,11 @@ class AdminDashboardScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
+            icon: const Icon(Icons.group_add_outlined),
+            tooltip: 'Manage Students',
+            onPressed: () => context.push('/admin/students'),
+          ),
+          IconButton(
             icon: const Icon(Icons.auto_graph_rounded),
             tooltip: 'ML Forecasting & Simulator',
             onPressed: () => context.push('/admin/ml-insights'),
@@ -445,6 +450,77 @@ class AdminDashboardScreen extends ConsumerWidget {
                 error: (err, _) => ErrorView(
                   message: ErrorHandler.getFriendlyErrorMessage(err),
                   onRetry: () => ref.invalidate(todayMealsProvider),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              // Students & Bulk Excel Import Section
+              const Text(
+                'Student Accounts',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF0F172A),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Only you can create student logins for this hostel block',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppTheme.softSage,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.groups_rounded,
+                          color: AppTheme.forestGreen,
+                          size: 28,
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Manage Students & Excel Upload',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.inkPrimary,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Add one student or upload .xlsx to create accounts in bulk',
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                color: AppTheme.inkSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton.tonal(
+                        onPressed: () => context.push('/admin/students'),
+                        child: const Text('Manage'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
 

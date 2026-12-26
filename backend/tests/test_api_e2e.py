@@ -72,9 +72,29 @@ async def test_auth_registration_refresh_and_rbac(test_client: AsyncClient):
     cse = next(c for c in courses if c["code"] == "CSE")
     years = (await test_client.get("/api/study-years")).json()
 
-    # Dynamic roll-number check: CSE student should succeed even though CSE wasn't in old regex!
-    bad = await test_client.post(
+    # Public student self-registration MUST be blocked (HTTP 403)
+    blocked = await test_client.post(
         "/api/auth/register",
+        json={
+            "email": "outsider@freduce.edu",
+            "password": "Password123",
+            "full_name": "Outside Student",
+            "roll_number": "25CSE888",
+            "course_id": cse["id"],
+            "study_year_id": years[0]["id"],
+        },
+    )
+    assert blocked.status_code == 403
+    assert "disabled" in blocked.json()["detail"].lower()
+
+    # Only hostel admin can create a student account (scoped to admin's hostel)
+    admin_auth = await _login(test_client, "admin@freduce.edu", "Admin@123")
+    admin_h = {"Authorization": f"Bearer {admin_auth['access_token']}"}
+
+    # Dynamic roll-number check: mismatched course code rejected
+    bad = await test_client.post(
+        "/api/admin/students",
+        headers=admin_h,
         json={
             "email": "mismatch@freduce.edu",
             "password": "Password123",
@@ -86,8 +106,10 @@ async def test_auth_registration_refresh_and_rbac(test_client: AsyncClient):
     )
     assert bad.status_code == 400
 
+    # Valid admin student creation succeeds
     reg = await test_client.post(
-        "/api/auth/register",
+        "/api/admin/students",
+        headers=admin_h,
         json={
             "email": "newcse@freduce.edu",
             "password": "Password123",
@@ -98,7 +120,12 @@ async def test_auth_registration_refresh_and_rbac(test_client: AsyncClient):
         },
     )
     assert reg.status_code == 201, reg.text
-    tokens = reg.json()
+    created_student = reg.json()
+    assert created_student["barcode_value"] == "25CSE777"
+    assert created_student["course_code"] == "CSE"
+
+    # Created student can log in and refresh tokens
+    tokens = await _login(test_client, "newcse@freduce.edu", "Password123")
     assert tokens["user"]["barcode_value"] == "25CSE777"
     assert tokens["user"]["role"] == "student"
 
@@ -107,9 +134,18 @@ async def test_auth_registration_refresh_and_rbac(test_client: AsyncClient):
     assert ref.status_code == 200
     assert ref.json()["refresh_token"] != tokens["refresh_token"]
 
-    # RBAC: student cannot access admin ML metrics or barcode scan
+    # RBAC: student cannot access admin ML metrics, student management, template, or Excel import
     st_headers = {"Authorization": f"Bearer {ref.json()['access_token']}"}
     assert (await test_client.get("/api/ml/metrics", headers=st_headers)).status_code == 403
+    assert (await test_client.get("/api/admin/students", headers=st_headers)).status_code == 403
+    assert (await test_client.get("/api/admin/students/template", headers=st_headers)).status_code == 403
+    assert (
+        await test_client.post(
+            "/api/admin/students/import",
+            headers=st_headers,
+            files={"file": ("students.xlsx", b"fake", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+        )
+    ).status_code == 403
 
 
 @pytest.mark.asyncio
@@ -470,12 +506,12 @@ async def test_multi_hostel_registration_dual_role_login_and_isolation(test_clie
     )
     assert dup_code_res.status_code == 409
 
-    # 4. Student registering under invalid hostel_id -> 400; under new hostel C -> 201
+    # 4. Hostel C admin creates student in Hostel C (public /auth/register is disabled!)
     courses = (await test_client.get("/api/courses")).json()
     ece = next(c for c in courses if c["code"] == "ECE")
     years = (await test_client.get("/api/study-years")).json()
 
-    bad_hostel_student = await test_client.post(
+    blocked_self_reg = await test_client.post(
         "/api/auth/register",
         json={
             "email": "invalidhostel@freduce.edu",
@@ -487,10 +523,11 @@ async def test_multi_hostel_registration_dual_role_login_and_isolation(test_clie
             "hostel_id": 999999,
         },
     )
-    assert bad_hostel_student.status_code == 400
+    assert blocked_self_reg.status_code == 403
 
-    st_c_res = await test_client.post(
-        "/api/auth/register",
+    st_c_create = await test_client.post(
+        "/api/admin/students",
+        headers=admin_c_h,
         json={
             "email": "student.c@freduce.edu",
             "password": "Password123",
@@ -498,11 +535,10 @@ async def test_multi_hostel_registration_dual_role_login_and_isolation(test_clie
             "roll_number": "25ECE902",
             "course_id": ece["id"],
             "study_year_id": years[0]["id"],
-            "hostel_id": hostel_c_id,
         },
     )
-    assert st_c_res.status_code == 201, st_c_res.text
-    st_c_body = st_c_res.json()
+    assert st_c_create.status_code == 201, st_c_create.text
+    st_c_body = await _login(test_client, "student.c@freduce.edu", "Password123")
     assert st_c_body["user"]["hostel_id"] == hostel_c_id
     assert st_c_body["user"]["hostel_code"] == "BLK-C"
     assert st_c_body["user"]["college_name"] == "PSG College of Technology"
@@ -629,3 +665,83 @@ async def test_multi_hostel_registration_dual_role_login_and_isolation(test_clie
     assert impact_a["total_meals_logged"] >= 20
     assert impact_b["total_meals_logged"] >= 20
     assert impact_a["total_prepared_kg"] > impact_b["total_prepared_kg"]
+
+
+@pytest.mark.asyncio
+async def test_admin_student_bulk_excel_import_and_isolation(test_client: AsyncClient):
+    import io
+    from openpyxl import Workbook, load_workbook
+
+    admin_a = await _login(test_client, "admin@freduce.edu", "Admin@123")
+    admin_a_h = {"Authorization": f"Bearer {admin_a['access_token']}"}
+    admin_b = await _login(test_client, "admin.b@freduce.edu", "Admin@123")
+    admin_b_h = {"Authorization": f"Bearer {admin_b['access_token']}"}
+
+    # 1. Template download returns valid .xlsx workbook
+    tpl_res = await test_client.get("/api/admin/students/template", headers=admin_a_h)
+    assert tpl_res.status_code == 200
+    assert "spreadsheetml.sheet" in tpl_res.headers["content-type"]
+    tpl_wb = load_workbook(io.BytesIO(tpl_res.content))
+    assert "Students" in tpl_wb.sheetnames
+    assert "Instructions" in tpl_wb.sheetnames
+    tpl_wb.close()
+
+    # 2. Reject non-.xlsx uploads
+    bad_ext = await test_client.post(
+        "/api/admin/students/import",
+        headers=admin_a_h,
+        files={"file": ("students.csv", b"name,email\nA,a@b.com", "text/csv")},
+    )
+    assert bad_ext.status_code == 400
+
+    # 3. Upload workbook with header aliases, valid rows, blank row, and invalid rows
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["Name", "Mail", "Pass", "Roll No", "Dept", "Year", "Barcode"])
+    ws.append(["Kavitha Murugan", "25cse951@freduce.edu", "Pass@123", "25CSE951", "CSE", 1, ""])
+    ws.append(["Surya Prakash", "24ece952@freduce.edu", 123456.0, "24ECE952", "ece", "2nd Year", "BAR952"])
+    ws.append([None, None, None, None, None, None, None])  # Blank row skipped
+    ws.append(["Bad Email", "not-an-email", "Pass@123", "25CSE953", "CSE", 1, ""])
+    ws.append(["Short Pass", "25cse954@freduce.edu", "123", "25CSE954", "CSE", 1, ""])
+    ws.append(["Dup In File", "25cse951@freduce.edu", "Pass@123", "25CSE955", "CSE", 1, ""])
+    ws.append(["Existing DB", "25bcm539@freduce.edu", "Pass@123", "25BCM539", "BCM", 1, ""])
+    ws.append(["Bad Roll", "25cse956@freduce.edu", "Pass@123", "25BCM956", "CSE", 1, ""])
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    wb.close()
+    buf.seek(0)
+
+    imp_res = await test_client.post(
+        "/api/admin/students/import",
+        headers=admin_a_h,
+        files={
+            "file": (
+                "hostel_students.xlsx",
+                buf.getvalue(),
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+        },
+    )
+    assert imp_res.status_code == 200, imp_res.text
+    body = imp_res.json()
+    assert body["total_rows"] == 7
+    assert body["created_count"] == 2
+    assert body["failed_count"] == 5
+    error_rows = {e["row_number"] for e in body["errors"]}
+    assert error_rows == {5, 6, 7, 8, 9}
+
+    # Newly imported students can log in with exact Excel password & barcode defaults
+    s1 = await _login(test_client, "25cse951@freduce.edu", "Pass@123")
+    assert s1["user"]["barcode_value"] == "25CSE951"
+    assert s1["user"]["hostel_code"] == "BLK-A"
+
+    s2 = await _login(test_client, "24ece952@freduce.edu", "123456")
+    assert s2["user"]["barcode_value"] == "BAR952"
+    assert s2["user"]["study_years"]["year_number"] == 2
+
+    # Hostel isolation: Block A list contains 25CSE951, Block B list does not
+    list_a = (await test_client.get("/api/admin/students?search=25CSE951", headers=admin_a_h)).json()
+    list_b = (await test_client.get("/api/admin/students?search=25CSE951", headers=admin_b_h)).json()
+    assert len(list_a) == 1
+    assert list_b == []

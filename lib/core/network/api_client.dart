@@ -89,6 +89,110 @@ class ApiClient {
   }) =>
       _send('DELETE', path, query: query, auth: auth);
 
+  Future<Uint8List> getBytes(
+    String path, {
+    Map<String, dynamic>? query,
+    bool auth = true,
+    bool isRetry = false,
+  }) async {
+    final uri = _buildUri(path, query);
+    final headers = <String, String>{};
+    if (auth && tokenStorage.accessToken != null) {
+      headers['Authorization'] = 'Bearer ${tokenStorage.accessToken}';
+    }
+    final response =
+        await _http.get(uri, headers: headers).timeout(ApiConfig.requestTimeout);
+
+    if (response.statusCode == 401 && auth && !isRetry) {
+      final refreshed = await _tryRefreshToken();
+      if (refreshed) {
+        return getBytes(path, query: query, auth: auth, isRetry: true);
+      } else {
+        onUnauthorized?.call();
+      }
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return response.bodyBytes;
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractErrorDetail(response.body, response.statusCode),
+    );
+  }
+
+  Future<dynamic> postMultipartFile(
+    String path, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    bool auth = true,
+    bool isRetry = false,
+  }) async {
+    final uri = _buildUri(path);
+    final request = http.MultipartRequest('POST', uri);
+    request.headers['Accept'] = 'application/json';
+    if (auth && tokenStorage.accessToken != null) {
+      request.headers['Authorization'] = 'Bearer ${tokenStorage.accessToken}';
+    }
+    request.files.add(
+      http.MultipartFile.fromBytes(fieldName, bytes, filename: filename),
+    );
+
+    final streamed = await _http.send(request).timeout(const Duration(seconds: 60));
+    final response = await http.Response.fromStream(streamed);
+
+    if (response.statusCode == 401 && auth && !isRetry) {
+      final refreshed = await _tryRefreshToken();
+      if (refreshed) {
+        return postMultipartFile(
+          path,
+          fieldName: fieldName,
+          bytes: bytes,
+          filename: filename,
+          auth: auth,
+          isRetry: true,
+        );
+      } else {
+        onUnauthorized?.call();
+      }
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      if (response.body.isEmpty || response.statusCode == 204) return null;
+      return jsonDecode(response.body);
+    }
+
+    throw ApiException(
+      statusCode: response.statusCode,
+      message: _extractErrorDetail(response.body, response.statusCode),
+    );
+  }
+
+  String _extractErrorDetail(String body, int statusCode) {
+    String detail = 'Request failed ($statusCode).';
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic> && decoded['detail'] != null) {
+        final rawDetail = decoded['detail'];
+        if (rawDetail is String) {
+          detail = rawDetail;
+        } else if (rawDetail is List && rawDetail.isNotEmpty) {
+          final first = rawDetail.first;
+          detail = first is Map ? (first['msg']?.toString() ?? detail) : rawDetail.toString();
+        } else {
+          detail = rawDetail.toString();
+        }
+      }
+    } catch (_) {
+      if (body.isNotEmpty) {
+        detail = body;
+      }
+    }
+    return detail;
+  }
+
   Future<dynamic> _send(
     String method,
     String path, {

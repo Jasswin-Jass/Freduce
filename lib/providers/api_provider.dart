@@ -8,6 +8,7 @@ import '../services/meal_service.dart';
 import '../services/menu_service.dart';
 import '../services/profile_service.dart';
 import '../services/response_service.dart';
+import '../services/student_admin_service.dart';
 import '../services/waste_service.dart';
 import 'auth_provider.dart';
 
@@ -57,4 +58,8 @@ final dashboardServiceProvider = Provider<DashboardService>((ref) {
 
 final attendanceServiceProvider = Provider<AttendanceService>((ref) {
   return AttendanceService(ref.watch(apiClientProvider));
+});
+
+final studentAdminServiceProvider = Provider<StudentAdminService>((ref) {
+  return StudentAdminService(ref.watch(apiClientProvider));
 });

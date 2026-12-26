@@ -6,6 +6,7 @@ import '../screens/admin/admin_dashboard_screen.dart';
 import '../screens/admin/barcode_scanner_screen.dart';
 import '../screens/admin/create_meal_screen.dart';
 import '../screens/admin/edit_meal_screen.dart';
+import '../screens/admin/manage_students_screen.dart';
 import '../screens/admin/meal_detail_screen.dart';
 import '../screens/admin/menu_management_screen.dart';
 import '../screens/admin/ml_insights_screen.dart';
@@ -13,7 +14,6 @@ import '../screens/admin/waste_entry_screen.dart';
 import '../screens/admin/waste_stats_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/register_hostel_screen.dart';
-import '../screens/auth/register_screen.dart';
 import '../screens/student/meal_response_screen.dart';
 import '../screens/student/student_history_screen.dart';
 import '../screens/student/student_home_screen.dart';
@@ -32,13 +32,19 @@ class RouterNotifier extends ChangeNotifier {
     final authAsync = _ref.read(authNotifierProvider);
     final session = authAsync.asData?.value;
     final location = state.matchedLocation;
-    final isPublicRoute = location == '/login' ||
-        location == '/register' ||
-        location == '/register-hostel';
+    final isPublicRoute =
+        location == '/login' || location == '/register-hostel';
 
     // Wait during cold session restoration
     if (session != null && !session.initialized) {
       return null;
+    }
+
+    // Block public student self-registration links
+    if (location == '/register') {
+      final u = session?.user;
+      if (u == null) return '/login';
+      return u.isStaffAdmin ? '/admin' : '/student';
     }
 
     final user = session?.user;
@@ -76,10 +82,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
-      ),
-      GoRoute(
-        path: '/register',
-        builder: (context, state) => const RegisterScreen(),
       ),
       GoRoute(
         path: '/register-hostel',
@@ -156,6 +158,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'ml-insights',
             builder: (context, state) => const MlInsightsScreen(),
+          ),
+          GoRoute(
+            path: 'students',
+            builder: (context, state) => const ManageStudentsScreen(),
           ),
         ],
       ),

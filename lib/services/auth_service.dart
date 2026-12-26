@@ -28,38 +28,6 @@ class AuthService {
     }
   }
 
-  Future<Profile> signUpStudent({
-    required String email,
-    required String password,
-    required String fullName,
-    required String rollNumber,
-    required int courseId,
-    required int studyYearId,
-    int? hostelId,
-  }) async {
-    final data = await _api.post(
-      '/auth/register',
-      auth: false,
-      body: {
-        'email': email.trim(),
-        'password': password,
-        'full_name': fullName.trim(),
-        'roll_number': rollNumber.trim().toUpperCase(),
-        'course_id': courseId,
-        'study_year_id': studyYearId,
-        if (hostelId != null) 'hostel_id': hostelId,
-      },
-    ) as Map<String, dynamic>;
-
-    final userJson = data['user'] as Map<String, dynamic>;
-    await _storage.saveSession(
-      accessToken: data['access_token'] as String,
-      refreshToken: data['refresh_token'] as String,
-      userJson: userJson,
-    );
-    return Profile.fromJson(userJson);
-  }
-
   Future<Profile> registerHostel({
     required String collegeName,
     required String hostelName,

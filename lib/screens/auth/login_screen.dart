@@ -385,14 +385,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 22),
 
-                  // Create Account Options
+                  // Hostel Account Creation + Student Provisioning Notice
                   Row(
                     children: [
                       const Expanded(child: Divider(color: Color(0xFFD5D0C3))),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(
-                          'New to FReduce?',
+                          'New Hostel Block?',
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -404,19 +404,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-
-                  OutlinedButton.icon(
-                    onPressed: isLoading ? null : () => context.push('/register'),
-                    icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-                    label: const Text(
-                      'Create Student Account',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
 
                   OutlinedButton.icon(
                     onPressed: isLoading
@@ -439,14 +426,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  const Text(
-                    'Each hostel account acts as the admin account for that hostel block.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: AppTheme.inkSecondary,
-                      height: 1.35,
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.softSage.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppTheme.sageGreen.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.lock_person_outlined,
+                          size: 20,
+                          color: AppTheme.forestGreen,
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'Student logins are created only by your hostel admin. Ask your warden or mess supervisor if you need an account.',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              color: AppTheme.inkPrimary,
+                              height: 1.38,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],

@@ -156,73 +156,15 @@ async def register_hostel(
 @router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
 async def register_student(
     payload: RegisterStudentRequest,
-    db: AsyncSession = Depends(get_db),
 ):
-    email = payload.email.strip().lower()
-    roll_no = payload.roll_number.strip().upper()
-    barcode = (payload.barcode_value or roll_no).strip().upper()
-
-    # Validate hostel (default to first hostel if omitted for backwards compat)
-    if payload.hostel_id is not None:
-        hostel = await db.get(Hostel, payload.hostel_id)
-        if hostel is None:
-            raise HTTPException(status_code=400, detail="Selected hostel does not exist.")
-    else:
-        first_res = await db.execute(select(Hostel).order_by(Hostel.id.asc()).limit(1))
-        hostel = first_res.scalar_one_or_none()
-        if hostel is None:
-            raise HTTPException(
-                status_code=400,
-                detail="No hostel is registered yet. Please ask your hostel administrator to create one first.",
-            )
-
-    # Validate course & study year dynamically against DB (fixes hardcoded regex limitation!)
-    course = await db.get(Course, payload.course_id)
-    if course is None or not course.active:
-        raise HTTPException(status_code=400, detail="Selected course does not exist or is inactive.")
-
-    study_year = await db.get(StudyYear, payload.study_year_id)
-    if study_year is None:
-        raise HTTPException(status_code=400, detail="Selected study year does not exist.")
-
-    roll_pattern = re.compile(rf"^[0-9]{{2}}{re.escape(course.code.upper())}[0-9]{{3}}$")
-    if not roll_pattern.match(roll_no):
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                f"Roll number must match 2 digits + {course.code.upper()} + 3 digits "
-                f"(e.g. 25{course.code.upper()}539)."
-            ),
-        )
-
-    existing_email = await db.execute(select(User.id).where(User.email == email))
-    if existing_email.scalar_one_or_none():
-        raise HTTPException(status_code=409, detail="An account with this email already exists.")
-
-    existing_roll = await db.execute(
-        select(User.id).where((User.roll_number == roll_no) | (User.barcode_value == barcode))
+    """Disabled: only hostel admins can create student accounts (single or Excel bulk import)."""
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "Self-registration for students is disabled. "
+            "Please ask your hostel administrator to create your student account."
+        ),
     )
-    if existing_roll.scalar_one_or_none():
-        raise HTTPException(
-            status_code=409,
-            detail="A profile with this roll number or ID barcode already exists.",
-        )
-
-    user = User(
-        email=email,
-        password_hash=hash_password(payload.password),
-        full_name=payload.full_name.strip(),
-        role="student",
-        hostel_id=hostel.id,
-        roll_number=roll_no,
-        barcode_value=barcode,
-        course_id=course.id,
-        study_year_id=study_year.id,
-    )
-    db.add(user)
-    await db.flush()
-    loaded = await _load_user_with_relations(db, user.id)
-    return await _issue_tokens(db, loaded)
 
 
 @router.post("/login", response_model=AuthTokenResponse)
